@@ -422,6 +422,16 @@
               <FileType>5</FileType>
               <FilePath>..\code\sensor.h</FilePath>
             </File>
+            <File>
+              <FileName>bluetooth.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\code\bluetooth.c</FilePath>
+            </File>
+            <File>
+              <FileName>bluetooth.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\code\bluetooth.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

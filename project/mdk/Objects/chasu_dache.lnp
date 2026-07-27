@@ -3,6 +3,7 @@
 ".\objects\encoder.o"
 ".\objects\pid.o"
 ".\objects\sensor.o"
+".\objects\bluetooth.o"
 ".\objects\main.o"
 ".\objects\isr.o"
 ".\objects\zf_common_clock.o"
