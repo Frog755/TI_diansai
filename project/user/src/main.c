@@ -35,6 +35,7 @@
 
 #include "zf_common_headfile.h"
 #include "ins.h"
+#include "bluetooth.h"
 
 // 打开新的工程或者工程移动了位置务必执行以下操作
 // 第一步 关闭上面所有打开的文件
@@ -71,6 +72,44 @@
 
 // **************************** 代码区域 ****************************
 
+// ========== 蓝牙通信调试 ==========
+static volatile uint16 bt_rx_count = 0;         // 收到帧计数, 用于判断蓝牙是否通了
+
+// ========== 蓝牙控制标志 ==========
+// bt_motor_on=1 时, control() 不覆盖电机; bt_motor_on=0 时恢复正常循迹
+static volatile uint8 bt_motor_on = 0;
+static volatile uint8 bt_motor_pwm = 0;         // 蓝牙指定的 PWM
+
+// ========== 蓝牙收到主机消息的回调 ==========
+static void bt_rx_handler(const bt_msg_t *msg)
+{
+    bt_rx_count++;                              // 只要收到帧就+1, 用于调试
+    printf("[RX] cmd=0x%02X len=%d\r\n", msg->cmd, msg->len);
+
+    switch(msg->cmd)
+    {
+        case 0x01:  // 主机误差过大, 驱动电机响应
+            bt_motor_on = 1;
+            bt_motor_pwm = (msg->len >= 1) ? msg->data[0] : 100;
+            // 映射: 收到的误差值 -> PWM (简单线性, 最大5000)
+            {
+                uint16 pwm = (uint16)bt_motor_pwm * 40;
+                if(pwm > 5000) pwm = 5000;
+                if(pwm < 1500) pwm = 1500;      // 最低启动 PWM
+                set_motor_pwm(pwm, pwm);
+            }
+            break;
+
+        case 0x02:  // 停止
+            bt_motor_on = 0;
+            set_motor_pwm(0, 0);
+            break;
+
+        default:
+            break;
+    }
+}
+
 int main(void)
 {
   clock_init(SYSTEM_CLOCK_80M);  	// 不可删除
@@ -93,7 +132,10 @@ int main(void)
 
 	//方向编码器初始化
 	encoder_init();
-    
+
+	// 蓝牙初始化
+	bt_init();
+	bt_register_handler(bt_rx_handler);
 
   interrupt_global_enable(0);
 	
@@ -145,22 +187,53 @@ int main(void)
 		Angle_data = JY61P_GetAngleData();
 		ins_track();
 
-		//控制
-		if (ins.replay_mode) {
+		// 蓝牙接收轮询 (放在控制之前, 保证收到的指令立即生效)
+		bt_update();
+
+		//控制 (蓝牙接管时跳过循迹控制, 避免覆盖蓝牙设的电机值)
+		if(bt_motor_on)
+		{
+			// 蓝牙控制中, 不调用 control(), 保持回调里设的电机值
+		}
+		else if (ins.replay_mode) {
 			control_replay();       // 回放：航向角跟踪
 		} else {
 			//读取光电管ADC值
 			tracking_read_all();
-			
+
 			//自定义灵敏度
       tracking_value[0] = linear_map(tracking_value[0], 17, 87, 13);
       tracking_value[3] = linear_map(tracking_value[3], 36, 86, 14);
       tracking_value[12] = linear_map(tracking_value[12], 22, 87, 13);
       tracking_value[13] = linear_map(tracking_value[13], 17, 87, 13);
-			
+
 			calculate_error();
 			ctrl_err = err;
 			control();              // 正常循迹
+		}
+
+		// ========== 蓝牙: 从机主动发消息给主机 ==========
+		// 示例: 航向角偏移超过 ±45° 时, 发 cmd=0x02 + 当前 yaw (int16, 单位0.1°)
+		// 你可以自由修改触发条件和发送内容
+		{
+			static uint8 yaw_alert_sent = 0;        // 防止重复发送
+			float yaw = Angle_data.yaw;
+			if(yaw > 45.0f || yaw < -45.0f)
+			{
+				if(!yaw_alert_sent)
+				{
+					int16 yaw_x10 = (int16)(yaw * 10);
+					uint8 buf[2];
+					buf[0] = (uint8)(yaw_x10 >> 8);    // 高字节
+					buf[1] = (uint8)(yaw_x10 & 0xFF);  // 低字节
+					bt_send_data(0x02, buf, 2);
+					yaw_alert_sent = 1;
+				}
+			}
+			else
+			{
+				yaw_alert_sent = 0;                     // 回到正常范围后允许再次发送
+			}
 		}
 
 		//显示
@@ -182,6 +255,11 @@ int main(void)
 
 		ips200_show_string(0, 16*7, "tgt:");
 		ips200_show_float(40, 16*7, ins.target_yaw, 3, 2);
+
+		// 蓝牙状态调试
+		ips200_show_string(0, 16*8, "bt:");
+		ips200_show_uint(24, 16*8, bt_rx_count, 5);
+		ips200_show_string(80, 16*8, bt_motor_on ? "M-ON " : "M-OFF");
 //    ips200_show_float(60, 16*8,   Angle_data.pitch,  3, 2);
 //    ips200_show_float(120, 16*8,   Angle_data.roll,   3, 2);
 //		ips200_show_float(0, 16*10,    Gyro_data.x,   3, 2);

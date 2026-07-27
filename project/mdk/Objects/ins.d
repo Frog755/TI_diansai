@@ -134,4 +134,5 @@
   ..\..\libraries\zf_components\seekfree_assistant.h \
   ..\..\libraries\zf_components\seekfree_assistant_interface.h \
   ..\code\motor.h ..\code\encoder.h ..\code\pid.h ..\code\jy61p.h \
-  ..\code\tracking16.h ..\code\ins.h ..\code\jy61p.h ..\code\encoder.h
+  ..\code\tracking16.h ..\code\ins.h ..\code\bluetooth.h ..\code\jy61p.h \
+  ..\code\encoder.h

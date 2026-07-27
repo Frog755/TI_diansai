@@ -6,6 +6,7 @@
 ".\objects\jy61p.o"
 ".\objects\tracking16.o"
 ".\objects\ins.o"
+".\objects\bluetooth.o"
 ".\objects\main.o"
 ".\objects\isr.o"
 ".\objects\zf_common_clock.o"

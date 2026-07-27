@@ -104,11 +104,9 @@ void UART1_IRQHandler (void)
 		case DL_UART_IIDX_RX:
         {
             uart_callback_list[1](UART_INTERRUPT_STATE_RX, uart_callback_ptr_list[1]);
-					
-					 //wifi_uart_callback();
-			
-			wireless_module_uart_handler();                
-					
+
+			// 蓝牙模块使用 polling 方式(bt_update), 无需 ISR 调用 wireless handler
+			// wireless_module_uart_handler();
         }break;
 
 		default:    break;
