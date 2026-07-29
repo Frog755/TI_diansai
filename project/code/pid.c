@@ -8,19 +8,19 @@ RS_Incremental_PID yaw_pid;    // 回放转向
 
 void PID_init(void)
 {
-    pid_L.Kp = 5.0;    
-    pid_L.Ki = 2.0;   
+    pid_L.Kp = 6.0;    
+    pid_L.Ki = 5.0;   
     pid_L.Kd = 0;   
     pid_L.Target = 0; 
 
-    pid_R.Kp =5.0;
-    pid_R.Ki = 2.0;
+    pid_R.Kp =6.0;
+    pid_R.Ki = 5.0;
     pid_R.Kd = 0;
     pid_R.Target = 0;
 
     turn_pid.Kp = 0.1;
-    turn_pid.Kp2 = 0.0;
-    turn_pid.Kd = 0.0;
+    turn_pid.Kp2 = 0.28;
+    turn_pid.Kd = 0.12;
     turn_pid.Kd2 = 0.0;
 
     // 回放转向：航向角误差范围 ±180，Kp 要小很多

@@ -3,7 +3,7 @@
 
 #include "zf_common_headfile.h"
 
-#define TRACK_CHANNEL_NUM       (16)
+#define TRACK_CHANNEL_NUM       (8)
 
 //4-7: 左
 //0-3: 中左
@@ -16,13 +16,13 @@
 //#define TRACK_S2_PIN            (B25)
 //#define TRACK_S3_PIN            (A24)
 
-#define TRACK_S0_PIN            (B2)
-#define TRACK_S1_PIN            (B3)
-#define TRACK_S2_PIN            (B6)
-#define TRACK_S3_PIN            (B7)
+#define TRACK_S0_PIN            (A16)
+#define TRACK_S1_PIN            (A17)
+#define TRACK_S2_PIN            (B17)
+
 
 // ADC 输入引脚 (接 CD74HC4067 的 COM 输出)
-#define TRACK_ADC_PIN           (ADC0_CH5_B24)
+#define TRACK_ADC_PIN           (ADC0_CH4_B25)
 
 extern uint16 tracking_value[TRACK_CHANNEL_NUM];
 extern float err;

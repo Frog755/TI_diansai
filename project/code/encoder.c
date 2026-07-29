@@ -5,6 +5,8 @@ int16 encoder_r = 0, encoder_l = 0;
 
 int16 speed_r = 0, speed_l = 0;
 
+volatile uint32 tick_100ms = 0U;
+
 
 void encoder_init(void){
 	
@@ -17,7 +19,7 @@ void encoder_init(void){
 
 
 
-	pit_ms_init(PIT_TIM_A0,100,pit_time,NULL);
+	pit_ms_init(PIT_TIM_A1,100,pit_time,NULL);
 
 
 
@@ -67,7 +69,7 @@ void pit_time (uint32 state, void *ptr)
 	speed_l = encoder_l;
      encoder_l= 0;
 
-
+	tick_100ms++;
 }
 
 

@@ -2,12 +2,9 @@
 #include "pid.h"
 #include "ins.h"
 
-#if (SERVO_MOTOR_FREQ<50 || SERVO_MOTOR_FREQ>300)
-    #error "SERVO_MOTOR_FREQ ERROE!"
-#endif
 
 
-float speed = 30.0f;
+float speed = 60.0f;
 float speed_diff=0.0f;
 float left_target_speed = 0.0f;
 float right_target_speed = 0.0f;
@@ -84,22 +81,22 @@ void control(){
 	
 		if(run_flag == 1)
 		{
-	      speed_diff = Position_PID(&turn_pid, ctrl_err, 0);
+	      speed_diff = Position_PID(&turn_pid, ctrl_err, (int16)Gyro_data.z);
 
 				
-        left_target_speed = speed - speed_diff;
-        right_target_speed = speed + speed_diff;
+        left_target_speed = speed + speed_diff;
+        right_target_speed = speed - speed_diff;
 			
-			if (ctrl_err <= -5)
-			{
-				left_target_speed = 15;
-				right_target_speed = -10;
-			}
-			else if (ctrl_err >= 5)
-			{
-				left_target_speed = -10;
-				right_target_speed = 15;
-			}
+//			if (ctrl_err <= -5)
+//			{
+//				left_target_speed = 15;
+//				right_target_speed = -10;
+//			}
+//			else if (ctrl_err >= 5)
+//			{
+//				left_target_speed = -10;
+//				right_target_speed = 15;
+//			}
 	
 	      pwm_l = IncrementalPID_L(&pid_L, left_target_speed, speed_l);
         pwm_r = IncrementalPID_R(&pid_R, right_target_speed, speed_r);

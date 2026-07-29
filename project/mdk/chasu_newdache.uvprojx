@@ -7,7 +7,7 @@
 
   <Targets>
     <Target>
-      <TargetName>chasu_dache</TargetName>
+      <TargetName>chasu_newdache</TargetName>
       <ToolsetNumber>0x4</ToolsetNumber>
       <ToolsetName>ARM-ADS</ToolsetName>
       <pCCUsed>6130001::V6.13.1::.\ARMCLANG</pCCUsed>
@@ -398,11 +398,6 @@
               <FilePath>..\code\pid.c</FilePath>
             </File>
             <File>
-              <FileName>sensor.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\code\sensor.c</FilePath>
-            </File>
-            <File>
               <FileName>encoder.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\code\encoder.h</FilePath>
@@ -418,19 +413,24 @@
               <FilePath>..\code\pid.h</FilePath>
             </File>
             <File>
-              <FileName>sensor.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\code\sensor.h</FilePath>
-            </File>
-            <File>
-              <FileName>bluetooth.c</FileName>
+              <FileName>jy61p.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\code\bluetooth.c</FilePath>
+              <FilePath>..\code\jy61p.c</FilePath>
             </File>
             <File>
-              <FileName>bluetooth.h</FileName>
+              <FileName>jy61p.h</FileName>
               <FileType>5</FileType>
-              <FilePath>..\code\bluetooth.h</FilePath>
+              <FilePath>..\code\jy61p.h</FilePath>
+            </File>
+            <File>
+              <FileName>tracking16.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\code\tracking16.c</FilePath>
+            </File>
+            <File>
+              <FileName>tracking16.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\code\tracking16.h</FilePath>
             </File>
           </Files>
         </Group>

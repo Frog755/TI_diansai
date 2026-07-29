@@ -5,10 +5,10 @@
 #include "zf_driver_encoder.h"
 
 
-#define KEY1                    (B26)                                          // 脉冲1
+#define KEY1                    (A26)                                          // 脉冲1
 #define KEY2                    (B27)                                          // 方向脚1
-#define KEY3                    (B17)                                           // 脉冲2
-#define KEY4                    (B18)                                           // 方向脚2
+#define KEY3                    (B10)                                           // 脉冲2
+#define KEY4                    (B11)                                           // 方向脚2
 
 #define KEY_EXTI               (GPIOB_INT_IRQn)                     		   // 对应外部中断的中断编号 
 
@@ -16,6 +16,8 @@
 extern int16 encoder_r , encoder_l;
 
 extern int16 speed_r, speed_l;
+
+extern volatile uint32 tick_100ms;
 
 
 

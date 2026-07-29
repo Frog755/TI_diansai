@@ -1,99 +1,56 @@
-/*
- * jy61p.c - JY61P IMU I2C 驱动
- *
- * 基于 servo_xiaoche 项目的 UART 版本改写为软件 I2C 通讯
- * 使用逐飞 soft_iic 驱动，主循环轮询读取
- */
-
 #include "jy61p.h"
+//#include "allusart.h"
 #include "string.h"
 
-/* -------- 内部变量 -------- */
-static soft_iic_info_struct jy61p_iic;
-
+/* 定义变量用于接收数据 */
 static JY61P_Analysis_Struct stcAcc;
 static JY61P_Analysis_Struct stcGyro;
 static JY61P_Analysis_Struct stcAngle;
 
-JY61P_Angle_Struct Angle_data;
-JY61P_Struct Gyro_data;
-uint8 jy61p_valid = 0;                             // 1=数据有效 0=读取失败
+uint8 r_data=0;
 
-/* -------- 内部函数 -------- */
-
-// 从JY61P读取8字节原始数据(对应一个数据类型)
-// 返回 1=读取成功 0=数据异常(全0或全FF)
-static uint8 jy61p_read_raw(uint8 reg, JY61P_Analysis_Struct *dst)
+/* 用于解析JY61P的数据 放到串口中断中调用 串口每收到一个数据 调用一次该函数 */
+void JY61P_AnalysisData(unsigned char ucData)
 {
-    uint8 buf[8];
-    soft_iic_read_8bit_registers(&jy61p_iic, reg, buf, 8);
+    static unsigned char ucRxBuffer[256];
+    static unsigned char ucRxCnt = 0;
 
-    // 检查数据是否全0或全FF（通信失败的典型特征）
-    uint8 all_zero = 1, all_ff = 1;
-    for (int i = 0; i < 8; i++) {
-        if (buf[i] != 0x00) all_zero = 0;
-        if (buf[i] != 0xFF) all_ff  = 0;
+    ucRxBuffer[ucRxCnt ++] = ucData;        /* 将收到的数据存入缓冲区中 */
+	
+//		ips200_show_float(40*0, 16*10, ucRxBuffer[0], 3, 2); 
+//	ips200_show_float(40*1, 16*10, ucRxBuffer[1], 3, 2); 
+//	ips200_show_float(40*2, 16*10, ucRxBuffer[2], 3, 2); 
+//	ips200_show_float(40*3, 16*10, ucRxBuffer[3], 3, 2); 
+//	ips200_show_float(40*4, 16*10, ucRxBuffer[4], 3, 2); 
+//	ips200_show_float(40*0, 16*11, ucRxBuffer[5], 3, 2); 
+//	ips200_show_float(40*1, 16*11, ucRxBuffer[6], 3, 2); 
+	
+	
+    if (ucRxBuffer[0] != JY61P_FRAME_HEAD) {/* 数据帧头错误直接退出 */
+        ucRxCnt = 0;
+        return;
     }
-    if (all_zero || all_ff) return 0;
 
-    memcpy(dst, buf, 8);
-    return 1;
-}
+    if (ucRxCnt < 11) return; /* 数据不满11个 则返回 */
+    else {
+        /* 判断数据类型，然后将其拷贝到对应的结构体中 */
+        switch(ucRxBuffer[1]) {
+            /* memcpy 内存拷贝函数 将接收缓冲区的字符拷贝到数据结构体 实现数据解析 */
+            case JY61P_ACCEL_DATA_TYPE: memcpy(&stcAcc,   &ucRxBuffer[2], 8); break;
+            case JY61P_GYRO_DATA_TYPE:  memcpy(&stcGyro,  &ucRxBuffer[2], 8); break;
+            case JY61P_ANGLE_DATA_TYPE: memcpy(&stcAngle, &ucRxBuffer[2], 8); break;
 
-/* -------- 公共函数 -------- */
-
-// I2C 总线扫描 - 在屏幕上显示所有应答的器件地址
-// 调试用：找到实际地址后修改 jy61p.h 中的 JY61P_I2C_ADDR
-void jy61p_scan(void)
-{
-    uint8 found = 0;
-    for (uint8 addr = 0x08; addr < 0x78; addr++) {
-        soft_iic_info_struct probe;
-        soft_iic_init(&probe, addr, 100, JY61P_SCL_PIN, JY61P_SDA_PIN);
-        soft_iic_start(&probe);
-        uint8 ack = soft_iic_send_data(&probe, addr << 1);  // 1=ACK 0=NACK
-        soft_iic_stop(&probe);
-        if (ack) {
-            ips200_show_string(0, 16 * (3 + found), "found addr:");
-            ips200_show_uint(100, 16 * (3 + found), addr, 3);
-            found++;
         }
-    }
-    if (found == 0) {
-        ips200_show_string(0, 16 * 3, "NO I2C device!");
+        ucRxCnt = 0;/* 清空缓存区 */
     }
 }
 
-void jy61p_init(void)
-{
-    soft_iic_init(&jy61p_iic, JY61P_I2C_ADDR, JY61P_I2C_DELAY, JY61P_SCL_PIN, JY61P_SDA_PIN);
-}
-
-// 主循环中调用，更新全部数据
-// JY61P 内部刷新率 100Hz(10ms)，读取间隔需 > 10ms
-void jy61p_update(void)
-{
-    static uint8 skip = 0;
-    if (++skip < 3) return;     // 主循环含IPS200显示(~5ms)，跳3次≈15-20ms
-    skip = 0;
-
-    // 读取失败则丢弃本次数据，保留上次有效值，不阻塞PID循环
-    if (!jy61p_read_raw(JY61P_REG_ANGLE, &stcAngle)) { jy61p_valid = 0; return; }
-    if (!jy61p_read_raw(JY61P_REG_GYRO,  &stcGyro))  { jy61p_valid = 0; return; }
-    if (!jy61p_read_raw(JY61P_REG_ACCEL, &stcAcc))    { jy61p_valid = 0; return; }
-    jy61p_valid = 1;
-}
-
-// 重置yaw零点 (I2C写解锁+角度寄存器)
-void jy61p_reset_yaw(void)
-{
-    // 解锁
-    soft_iic_write_8bit_register(&jy61p_iic, JY61P_REG_UNLOCK, JY61P_UNLOCK_KEY);
-    // 写角度寄存器触发归零
-    soft_iic_write_8bit_register(&jy61p_iic, JY61P_REG_SAVE, JY61P_SAVE_KEY);
-}
-
-/*  获取加速度数据 (整定量程±16g) */
+/*  获取JY61P返回的加速度数据(上位机整定量程为±16g)
+    加速度计量程为:±2g  转换为重力加速度 加速度计数据需要除以16384 转化为g(m/s^2)
+    加速度计量程为:±4g  转换为重力加速度 加速度计数据需要除以8192  转化为g(m/s^2)
+    加速度计量程为:±8g  转换为重力加速度 加速度计数据需要除以4096  转化为g(m/s^2)
+    加速度计量程为:±16g 转换为重力加速度 加速度计数据需要除以2048  转化为g(m/s^2)
+*/
 JY61P_Struct JY61P_GetAccelData(void)
 {
     JY61P_Struct acc;
@@ -103,22 +60,59 @@ JY61P_Struct JY61P_GetAccelData(void)
     return acc;
 }
 
-/*  获取角速度数据 (整定量程±2000dps) */
+/*  获取JY61P返回的角速度数据(上位机整定量程为±2000dps)
+    陀螺仪量程为:±250 dps 转换为弧度值 陀螺仪数据需要除以131.072 转化为°/s
+    陀螺仪量程为:±500 dps 转换为弧度值 陀螺仪数据需要除以65.536  转化为°/s
+    陀螺仪量程为:±1000dps 转换为弧度值 陀螺仪数据需要除以32.768  转化为°/s
+    陀螺仪量程为:±2000dps 转换为弧度值 陀螺仪数据需要除以16.384  转化为°/s
+*/
 JY61P_Struct JY61P_GetGyroData(void)
 {
-    JY61P_Struct gyro;
+    static JY61P_Struct gyro = {0};
     gyro.x = (float)stcGyro.dat[0] / 32768 * 2000;
     gyro.y = (float)stcGyro.dat[1] / 32768 * 2000;
     gyro.z = (float)stcGyro.dat[2] / 32768 * 2000;
     return gyro;
 }
 
-/*  获取角度数据 (±180°) */
+/*  获取JY61P返回的角度数据
+    注意： 按照正面朝上放置JY61P 左转为角度自加 右转为角度自减
+*/
 JY61P_Angle_Struct JY61P_GetAngleData(void)
 {
     JY61P_Angle_Struct angle;
     angle.pitch = (float)stcAngle.dat[0] / 32768 * 180;
     angle.roll  = (float)stcAngle.dat[1] / 32768 * 180;
     angle.yaw   = (float)stcAngle.dat[2] / 32768 * 180;
+
+    /* 将yaw角度值转换为360°范围 */
+//    if(angle.yaw < 0)   angle.yaw += 360;
+//    if(angle.yaw > 360) angle.yaw -= 360;
+
     return angle;
 }
+
+JY61P_Angle_Struct Angle_data;
+JY61P_Struct Gyro_data;
+
+
+void jy61p_uart_callback(uint32 event, void *ptr)
+  {
+		
+      uint8 dat;
+      while(uart_query_byte(UART_2, &dat) == ZF_TRUE) 
+      {
+          JY61P_AnalysisData(dat);
+      }
+			 
+  }
+
+
+ void jy61p_init(void)
+ {
+      uart_init(UART_2, 9600, UART2_TX_B15, UART2_RX_B16);
+      uart_set_callback(UART_2, jy61p_uart_callback, NULL);
+      uart_set_interrupt_config(UART_2, UART_INTERRUPT_CONFIG_RX_ENABLE);
+ }
+ 
+ 

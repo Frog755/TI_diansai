@@ -105,30 +105,41 @@ int main(void)
   debug_init();                   // 调试端口初始化
 
   system_delay_ms(300);           //等待主板其他外设上电完成
+
+  // 计时器
+  uint16 start_tick = 0U;
+  uint8  timing = 0U;           // 0=未计时, 1=计时中
+  uint16 final_elapsed = 0U;    // 停止时锁存最终时间
 	
 	
 	//初始化
 	ips200_set_dir(IPS200_PORTAIT);
 	ips200_set_color(RGB565_BLACK, RGB565_WHITE);
 	ips200_init(IPS200_TYPE_SPI);	
+//	//电磁铁
+////	gpio_init(B8, GPO, 1, GPO_PUSH_PULL);
 	
 	key_init(5);
 	PID_init();
 	motor_init();
 	encoder_init();
-	sensor_init();
+	tracking16_init();
+	jy61p_init();
 
-	// 蓝牙初始化
-	bt_init();
-	bt_register_handler(bt_rx_handler);
+//	// 蓝牙初始化
+//	bt_init();
+//	bt_register_handler(bt_rx_handler);
 
-  interrupt_global_enable(0);
-	
+//  interrupt_global_enable(0);
 
 //  set_motor_pwm(5000,5000);
 	
   while(1)
   {
+		
+		
+		Gyro_data = JY61P_GetGyroData();
+		Angle_data = JY61P_GetAngleData();
 		
 		key_scanner();
 		// KEY_1: 启停循迹
@@ -136,57 +147,74 @@ int main(void)
 		{
 			system_delay_ms(500);
 			run_flag = !run_flag;
+			if(run_flag)
+			{
+				start_tick = tick_100ms;
+				timing = 1U;
+			}
+			else if(timing)
+			{
+				final_elapsed = tick_100ms - start_tick;
+				timing = 0U;
+			}
 			key_clear_all_state();
 		}
-		
-		get_sensor();
-		Get_Error();
-		ctrl_err=err;
+
+		tracking_read_all(); 
+		calculate_error();
+		ctrl_err = err;
 		
 		control();
 
-		// ========== 蓝牙: 误差超过阈值时发送指令给从机 ==========
-		// 示例: |err| > 5 时发送 cmd=0x01, data[0]=误差绝对值
-		{
-			static uint16 bt_tx_count = 0;              // 发送计数 (调试用)
-			int16 abs_err = ctrl_err > 0 ? ctrl_err : -ctrl_err;
-			if(abs_err > 5)
-			{
-				uint8 err_val = (uint8)abs_err;
-				bt_send_data(0x01, &err_val, 1);
-				bt_tx_count++;
-				printf("[TX] cmd=0x01 err=%d\r\n", err_val);
-			}
-			ips200_show_string(0, 16*8, "bt_tx:");
-			ips200_show_uint(48, 16*8, bt_tx_count, 5);
-		}
+//		// ========== 蓝牙: 误差超过阈值时发送指令给从机 ==========
+//		// 示例: |err| > 5 时发送 cmd=0x01, data[0]=误差绝对值
+//		{
+//			static uint16 bt_tx_count = 0;              // 发送计数 (调试用)
+//			int16 abs_err = ctrl_err > 0 ? ctrl_err : -ctrl_err;
+//			if(abs_err > 5)
+//			{
+//				uint8 err_val = (uint8)abs_err;
+//				bt_send_data(0x01, &err_val, 1);
+//				bt_tx_count++;
+//				printf("[TX] cmd=0x01 err=%d\r\n", err_val);
+//			}
+//			ips200_show_string(0, 16*8, "bt_tx:");
+//			ips200_show_uint(48, 16*8, bt_tx_count, 5);
+//		} 
 
-		// 蓝牙接收轮询 (必须在主循环中调用)
-		bt_update();
+//		// 蓝牙接收轮询 (必须在主循环中调用)
+//		bt_update();
 
 		//电机
-		ips200_show_string(0, 16*6, "encoder:");
-		ips200_show_int(60, 16*6, speed_l, 3);
-		ips200_show_int(120, 16*6, speed_r, 3);
+		ips200_show_string(0, 16*5, "encoder:");
+		ips200_show_int(60, 16*5, speed_l, 3);
+		ips200_show_int(120, 16*5, speed_r, 3);
 		
-		ips200_show_string(0, 16*4, "err:");
-		ips200_show_int(60, 16*4, ctrl_err, 2);
+		ips200_show_string(0, 16*3, "err:");
+		ips200_show_int(60, 16*3, ctrl_err, 2);
 		
-		ips200_show_int(0, 16*1, sensor[0], 1);
-		ips200_show_int(30, 16*1, sensor[1], 1);
-		ips200_show_int(60, 16*1, sensor[2], 1);
-		ips200_show_int(90, 16*1, sensor[3], 1);
-		ips200_show_int(120, 16*1, sensor[4], 1);
-		ips200_show_int(150, 16*1, sensor[5], 1);
-		ips200_show_int(180, 16*1, sensor[6], 1);
-		ips200_show_int(210, 16*1, sensor[7], 1);
+		ips200_show_string(0, 16*7, "yaw:");
+		ips200_show_float(60, 16*7, Angle_data.yaw, 3, 2);
+		ips200_show_float(60, 16*8, Gyro_data.z, 3, 2);
 
-		// 从机航向角显示
-		if(slave_yaw_alert)
+		// 计时显示 (1位小数, 单位秒)
 		{
-			ips200_show_string(0, 16*8, "s_yaw:");
-			ips200_show_float(48, 16*8, (float)slave_yaw_x10 / 10.0f, 3, 1);
+			uint16 elapsed = timing ? (tick_100ms - start_tick) : final_elapsed;
+			uint16 sec = elapsed / 10;
+			uint16 frac = elapsed % 10;
+			char tbuf[16];
+			sprintf(tbuf, "%u.%01u s", sec, frac);
+			ips200_show_string(0, 16*10, "time:");
+			ips200_show_string(48, 16*10, tbuf);
 		}
+
+
+//		// 从机航向角显示
+//		if(slave_yaw_alert)
+//		{
+//			ips200_show_string(0, 16*8, "s_yaw:");
+//			ips200_show_float(48, 16*8, (float)slave_yaw_x10 / 10.0f, 3, 1);
+//		}
 
   }
 }

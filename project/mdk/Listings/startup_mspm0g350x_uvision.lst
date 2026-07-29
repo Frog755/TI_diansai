@@ -397,10 +397,10 @@ ARM Macro Assembler    Page 7
               00000000 
 Command Line: --debug --xref --diag_suppress=9931 --cpu=Cortex-M0+ --depend=.\o
 bjects\startup_mspm0g350x_uvision.d -o.\objects\startup_mspm0g350x_uvision.o -I
-.\RTE\_chasu_dache -ID:\Develop\Keil5\keil_mdk\ARM\CMSIS\Include --predefine="_
-_UVISION_VERSION SETA 529" --predefine="__MSPM0G3507__ SETA 1" --list=.\listing
-s\startup_mspm0g350x_uvision.lst ..\..\libraries\sdk\ti_config\startup_mspm0g35
-0x_uvision.s
+.\RTE\_chasu_newdache -ID:\Develop\Keil5\keil_mdk\ARM\CMSIS\Include --predefine
+="__UVISION_VERSION SETA 529" --predefine="__MSPM0G3507__ SETA 1" --list=.\list
+ings\startup_mspm0g350x_uvision.lst ..\..\libraries\sdk\ti_config\startup_mspm0
+g350x_uvision.s
 
 
 
