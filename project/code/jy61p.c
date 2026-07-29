@@ -6,6 +6,16 @@
 static JY61P_Analysis_Struct stcAcc;
 static JY61P_Analysis_Struct stcGyro;
 static JY61P_Analysis_Struct stcAngle;
+static int16 pitch_zero_raw;
+static uint8 pitch_zero_ready;
+static int16 pitch_cal_reference_raw;
+static int16 pitch_cal_min_delta;
+static int16 pitch_cal_max_delta;
+static int32 pitch_cal_sum_delta;
+static uint8 pitch_cal_count;
+
+#define JY61P_PITCH_CALIBRATION_SAMPLES    50
+#define JY61P_PITCH_CALIBRATION_RANGE_RAW  182
 
 uint8 r_data=0;
 
@@ -16,15 +26,6 @@ void JY61P_AnalysisData(unsigned char ucData)
     static unsigned char ucRxCnt = 0;
 
     ucRxBuffer[ucRxCnt ++] = ucData;        /* 将收到的数据存入缓冲区中 */
-	
-//		ips200_show_float(40*0, 16*10, ucRxBuffer[0], 3, 2); 
-//	ips200_show_float(40*1, 16*10, ucRxBuffer[1], 3, 2); 
-//	ips200_show_float(40*2, 16*10, ucRxBuffer[2], 3, 2); 
-//	ips200_show_float(40*3, 16*10, ucRxBuffer[3], 3, 2); 
-//	ips200_show_float(40*4, 16*10, ucRxBuffer[4], 3, 2); 
-//	ips200_show_float(40*0, 16*11, ucRxBuffer[5], 3, 2); 
-//	ips200_show_float(40*1, 16*11, ucRxBuffer[6], 3, 2); 
-	
 	
     if (ucRxBuffer[0] != JY61P_FRAME_HEAD) {/* 数据帧头错误直接退出 */
         ucRxCnt = 0;
@@ -38,7 +39,67 @@ void JY61P_AnalysisData(unsigned char ucData)
             /* memcpy 内存拷贝函数 将接收缓冲区的字符拷贝到数据结构体 实现数据解析 */
             case JY61P_ACCEL_DATA_TYPE: memcpy(&stcAcc,   &ucRxBuffer[2], 8); break;
             case JY61P_GYRO_DATA_TYPE:  memcpy(&stcGyro,  &ucRxBuffer[2], 8); break;
-            case JY61P_ANGLE_DATA_TYPE: memcpy(&stcAngle, &ucRxBuffer[2], 8); break;
+            case JY61P_ANGLE_DATA_TYPE:
+                memcpy(&stcAngle, &ucRxBuffer[2], 8);
+                if (!pitch_zero_ready)
+                {
+                    int32 pitch_delta_raw;
+
+                    if (0 == pitch_cal_count)
+                    {
+                        pitch_cal_reference_raw = stcAngle.dat[0];
+                        pitch_cal_min_delta = 0;
+                        pitch_cal_max_delta = 0;
+                        pitch_cal_sum_delta = 0;
+                        pitch_cal_count = 1;
+                    }
+                    else
+                    {
+                        pitch_delta_raw = (int32)stcAngle.dat[0] - pitch_cal_reference_raw;
+                        if (pitch_delta_raw > 32767)
+                        {
+                            pitch_delta_raw -= 65536;
+                        }
+                        else if (pitch_delta_raw < -32768)
+                        {
+                            pitch_delta_raw += 65536;
+                        }
+
+                        pitch_cal_sum_delta += pitch_delta_raw;
+                        if (pitch_delta_raw < pitch_cal_min_delta)
+                        {
+                            pitch_cal_min_delta = pitch_delta_raw;
+                        }
+                        if (pitch_delta_raw > pitch_cal_max_delta)
+                        {
+                            pitch_cal_max_delta = pitch_delta_raw;
+                        }
+                        pitch_cal_count++;
+
+                        if (pitch_cal_count >= JY61P_PITCH_CALIBRATION_SAMPLES)
+                        {
+                            if ((pitch_cal_max_delta - pitch_cal_min_delta) <= JY61P_PITCH_CALIBRATION_RANGE_RAW)
+                            {
+                                pitch_delta_raw = pitch_cal_reference_raw + pitch_cal_sum_delta / pitch_cal_count;
+                                if (pitch_delta_raw > 32767)
+                                {
+                                    pitch_delta_raw -= 65536;
+                                }
+                                else if (pitch_delta_raw < -32768)
+                                {
+                                    pitch_delta_raw += 65536;
+                                }
+                                pitch_zero_raw = (int16)pitch_delta_raw;
+                                pitch_zero_ready = 1;
+                            }
+                            else
+                            {
+                                pitch_cal_count = 0;
+                            }
+                        }
+                    }
+                }
+                break;
 
         }
         ucRxCnt = 0;/* 清空缓存区 */
@@ -81,7 +142,26 @@ JY61P_Struct JY61P_GetGyroData(void)
 JY61P_Angle_Struct JY61P_GetAngleData(void)
 {
     JY61P_Angle_Struct angle;
-    angle.pitch = (float)stcAngle.dat[0] / 32768 * 180;
+    float pitch_delta;
+
+    if (pitch_zero_ready)
+    {
+        pitch_delta = ((float)stcAngle.dat[0] - (float)pitch_zero_raw) / 32768 * 180;
+        if (pitch_delta > 180.0f)
+        {
+            pitch_delta -= 360.0f;
+        }
+        else if (pitch_delta < -180.0f)
+        {
+            pitch_delta += 360.0f;
+        }
+        angle.pitch = -pitch_delta;
+    }
+    else
+    {
+        angle.pitch = 0.0f;
+    }
+
     angle.roll  = (float)stcAngle.dat[1] / 32768 * 180;
     angle.yaw   = (float)stcAngle.dat[2] / 32768 * 180;
 
@@ -110,9 +190,15 @@ void jy61p_uart_callback(uint32 event, void *ptr)
 
  void jy61p_init(void)
  {
+      pitch_zero_raw = 0;
+      pitch_zero_ready = 0;
+      pitch_cal_reference_raw = 0;
+      pitch_cal_min_delta = 0;
+      pitch_cal_max_delta = 0;
+      pitch_cal_sum_delta = 0;
+      pitch_cal_count = 0;
       uart_init(UART_2, 9600, UART2_TX_B15, UART2_RX_B16);
       uart_set_callback(UART_2, jy61p_uart_callback, NULL);
       uart_set_interrupt_config(UART_2, UART_INTERRUPT_CONFIG_RX_ENABLE);
  }
- 
  

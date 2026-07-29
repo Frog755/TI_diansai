@@ -72,33 +72,6 @@
 
 // **************************** 代码区域 ****************************
 
-// ========== 蓝牙收到从机消息的回调 ==========
-// 在这里根据 msg->cmd 和 msg->data 处理从机发来的消息
-static int16 slave_yaw_x10 = 0;        // 从机航向角 (单位0.1°)
-static uint8 slave_yaw_alert = 0;      // 从机航向角报警标志
-
-static void bt_rx_handler(const bt_msg_t *msg)
-{
-    switch(msg->cmd)
-    {
-        case 0x02:  // 从机航向角报警: data[0]=yaw高字节, data[1]=yaw低字节 (int16, 单位0.1°)
-            if(msg->len >= 2)
-            {
-                slave_yaw_x10 = (int16)((msg->data[0] << 8) | msg->data[1]);
-                slave_yaw_alert = 1;
-
-                // 示例: 收到报警后减速 (你可自由修改响应动作)
-                // set_motor_pwm(1000, 1000);
-
-                ips200_show_string(0, 16*9, "SLAVE YAW ALERT!");
-            }
-            break;
-
-        default:
-            break;
-    }
-}
-
 int main(void)
 {
   clock_init(SYSTEM_CLOCK_80M);  	// 不可删除
@@ -116,8 +89,6 @@ int main(void)
 	ips200_set_dir(IPS200_PORTAIT);
 	ips200_set_color(RGB565_BLACK, RGB565_WHITE);
 	ips200_init(IPS200_TYPE_SPI);	
-//	//电磁铁
-////	gpio_init(B8, GPO, 1, GPO_PUSH_PULL);
 	
 	key_init(5);
 	PID_init();
@@ -125,19 +96,12 @@ int main(void)
 	encoder_init();
 	tracking16_init();
 	jy61p_init();
-
-//	// 蓝牙初始化
-//	bt_init();
-//	bt_register_handler(bt_rx_handler);
-
-//  interrupt_global_enable(0);
-
-//  set_motor_pwm(5000,5000);
+	servo_init();
+	
+	set_servo_pwm(75);
 	
   while(1)
   {
-		
-		
 		Gyro_data = JY61P_GetGyroData();
 		Angle_data = JY61P_GetAngleData();
 		
@@ -164,26 +128,8 @@ int main(void)
 		calculate_error();
 		ctrl_err = err;
 		
+		
 		control();
-
-//		// ========== 蓝牙: 误差超过阈值时发送指令给从机 ==========
-//		// 示例: |err| > 5 时发送 cmd=0x01, data[0]=误差绝对值
-//		{
-//			static uint16 bt_tx_count = 0;              // 发送计数 (调试用)
-//			int16 abs_err = ctrl_err > 0 ? ctrl_err : -ctrl_err;
-//			if(abs_err > 5)
-//			{
-//				uint8 err_val = (uint8)abs_err;
-//				bt_send_data(0x01, &err_val, 1);
-//				bt_tx_count++;
-//				printf("[TX] cmd=0x01 err=%d\r\n", err_val);
-//			}
-//			ips200_show_string(0, 16*8, "bt_tx:");
-//			ips200_show_uint(48, 16*8, bt_tx_count, 5);
-//		} 
-
-//		// 蓝牙接收轮询 (必须在主循环中调用)
-//		bt_update();
 
 		//电机
 		ips200_show_string(0, 16*5, "encoder:");
@@ -196,6 +142,9 @@ int main(void)
 		ips200_show_string(0, 16*7, "yaw:");
 		ips200_show_float(60, 16*7, Angle_data.yaw, 3, 2);
 		ips200_show_float(60, 16*8, Gyro_data.z, 3, 2);
+		
+		ips200_show_string(0, 16*9, "pitch:");
+		ips200_show_float(60, 16*9, Angle_data.pitch, 3, 2);
 
 		// 计时显示 (1位小数, 单位秒)
 		{
@@ -209,12 +158,6 @@ int main(void)
 		}
 
 
-//		// 从机航向角显示
-//		if(slave_yaw_alert)
-//		{
-//			ips200_show_string(0, 16*8, "s_yaw:");
-//			ips200_show_float(48, 16*8, (float)slave_yaw_x10 / 10.0f, 3, 1);
-//		}
 
   }
 }

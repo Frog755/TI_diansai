@@ -5,6 +5,8 @@ RS_Incremental_PID pid_R;
 RS_Incremental_PID turn_pid;   // 循迹转向
 RS_Incremental_PID yaw_pid;    // 回放转向
 
+RS_Incremental_PID angle_pid;
+
 
 void PID_init(void)
 {
@@ -22,6 +24,9 @@ void PID_init(void)
     turn_pid.Kp2 = 0.28;
     turn_pid.Kd = 0.12;
     turn_pid.Kd2 = 0.0;
+	
+		angle_pid.Kp = 0;
+		angle_pid.Kd = 0;
 
     // 回放转向：航向角误差范围 ±180，Kp 要小很多
     yaw_pid.Kp = 1.0;
@@ -113,4 +118,28 @@ float Position_PID (RS_Incremental_PID *pid , int16 error , int16 gyro_z)
 
   return pid->Output;
 }
+
+
+float angle_PID (RS_Incremental_PID *pid , int16 measure , int16 target)
+{
+  pid->Err = target - measure;
+  pid->p_out = pid->Kp * pid->Err + Abs((int)(pid->Err)) * pid->Err * pid->Kp2;
+  pid->d_out = pid->Kd * (pid->Err - pid->Last_Err) ;
+
+  pid->Output = pid->p_out + pid->d_out; 
+  pid->Last_Err =  pid->Err;
+  
+//  if (pid->Output > 6000)
+//    {
+//        pid->Output = 6000;
+//    }
+//    if (pid->Output < -6000)
+//    {
+//        pid->Output = -6000;
+//    }
+
+  return pid->Output;
+}
+
+
 
