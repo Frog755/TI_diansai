@@ -104,7 +104,6 @@
 #include "pid.h"
 #include "jy61p.h"
 #include "stdlib.h"
-#include "ins.h"
 #include "sensor.h"
 #include "bluetooth.h"
 #include "tracking16.h"
@@ -112,8 +111,9 @@
 #include "stepper.h"
 #include "vision_uart.h"
 #include "menu.h"
-
-
+#include "longitudinal_accel.h"
+#include "motion_stop.h"
+#include "speed_profile.h"
 
 //===================================================用户自定义文件===================================================
 

@@ -1,4 +1,8 @@
 #include "timer.h"
+#include "encoder.h"
+
+#define TIMER_ENCODER_START_THRESHOLD  (5)
+#define TIMER_ENCODER_STOP_THRESHOLD   (5)
 
 Timer timer;
 
@@ -26,18 +30,24 @@ void lap_timer_stop(void)
     }
 }
 
-void lap_timer_reset(void)
-{
-    timer.start_tick = 0;
-    timer.elapsed = 0;
-    timer.final_elapsed = 0;
-    timer.state = TIMER_IDLE;
-}
-
 void lap_timer_update(void)
 {
-    if (timer.state == TIMER_RUNNING) {
+    uint16 left = (speed_l >= 0) ? (uint16)speed_l : (uint16)(-speed_l);
+    uint16 right = (speed_r >= 0) ? (uint16)speed_r : (uint16)(-speed_r);
+
+    if (timer.state == TIMER_RUNNING)
+    {
         timer.elapsed = tick_100ms - timer.start_tick;
+        if (left < TIMER_ENCODER_STOP_THRESHOLD &&
+            right < TIMER_ENCODER_STOP_THRESHOLD)
+        {
+            lap_timer_stop();
+        }
+    }
+    else if (left > TIMER_ENCODER_START_THRESHOLD ||
+             right > TIMER_ENCODER_START_THRESHOLD)
+    {
+        lap_timer_start();
     }
 }
 

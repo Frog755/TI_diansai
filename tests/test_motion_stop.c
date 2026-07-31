@@ -21,11 +21,11 @@ static int test_braking_completes_at_stationary_speed_threshold(void)
     {
         return 1;
     }
-    if (motion_stop_update(&stop, 0.0f, 3, -3))
+    if (motion_stop_update(&stop, 0.0f, 9, -9))
     {
         return 1;
     }
-    return motion_stop_update(&stop, 0.0f, 2, -2) ? 0 : 1;
+    return motion_stop_update(&stop, 0.0f, 8, -8) ? 0 : 1;
 }
 
 static int test_brake_lead_matches_discrete_deceleration_distance(void)

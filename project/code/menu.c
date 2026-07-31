@@ -1,9 +1,10 @@
 #include "menu.h"
 #include "motor.h"
+#include "encoder.h"
 
 
-#define PATH_0_MIN_TICKS           (248U)
-#define PATH_1_MIN_TICKS           (120U)
+#define PATH_0_MIN_TICKS           (160U)     //正常测试慢速290    
+#define PATH_1_ODOMETER_STOP       (5500U)
 #define STOP_CONFIRM_TICKS         (3U)
 
 uint8 menu_path_index = 0U;
@@ -12,35 +13,7 @@ static uint8 stop_match_ticks = 0U;
 static uint8 last_path_index = 0U;
 static uint8 last_run_flag = 0U;
 static uint32 last_stop_sample_tick = 0U;
-
-static void road_stop(void)
-{
-    motor_request_stop();
-    stop_match_ticks = 0U;
-}
-
-static uint8 road_stop_confirmed(uint8 condition)
-{
-    if (last_stop_sample_tick == tick_100ms)
-    {
-        return stop_match_ticks >= STOP_CONFIRM_TICKS;
-    }
-
-    last_stop_sample_tick = tick_100ms;
-    if (condition)
-    {
-        if (stop_match_ticks < STOP_CONFIRM_TICKS)
-        {
-            stop_match_ticks++;
-        }
-    }
-    else
-    {
-        stop_match_ticks = 0U;
-    }
-
-    return stop_match_ticks >= STOP_CONFIRM_TICKS;
-}
+static uint8 path_b_distance_reached = 0U;
 
 static void menu_show_path(void)
 {
@@ -83,12 +56,11 @@ void Menu_Run(void)
 
 void road_select(void)
 {
-    uint8 ok = 0U;
     uint8 stop_condition = 0U;
     uint16 elapsed;
     uint16 brake_lead_ticks;
 
-    if (!run_flag || !lap_timer_is_running())
+    if (!run_flag)
     {
         stop_match_ticks = 0U;
         last_run_flag = 0U;
@@ -105,31 +77,29 @@ void road_select(void)
         stop_match_ticks = 0U;
         last_stop_sample_tick = tick_100ms;
         last_path_index = menu_path_index;
+        path_b_distance_reached = 0U;
     }
     last_run_flag = 1U;
 
-    for (uint8 i = 0U; i < 8U; i++)
-    {
-        if (tracking_ok[i] == 1)
-        {
-            ok++;
-        }
-    }
-
     elapsed = lap_timer_get_elapsed();
 	brake_lead_ticks = motor_get_brake_lead_ticks();
-	switch(menu_path_index)
+
+    switch(menu_path_index)
     {
         case 0U://A
             stop_condition = (elapsed + brake_lead_ticks >= PATH_0_MIN_TICKS) &&
                              (ctrl_err <= 5U);
             break;
         case 1U://B
-            if (elapsed + brake_lead_ticks >= PATH_1_MIN_TICKS)
+            if (encoder_odometer >= PATH_1_ODOMETER_STOP)
             {
-                road_stop();
-                return;
+                path_b_distance_reached = 1U;
+                if (lap_timer_is_running())
+                {
+                    lap_timer_stop();
+                }
             }
+            stop_condition = path_b_distance_reached && (ctrl_err <= 5U);
             break;
         default:
             menu_path_index = 0U;
@@ -138,8 +108,26 @@ void road_select(void)
             break;
     }
 
-    if (road_stop_confirmed(stop_condition))
+    /* 连续 STOP_CONFIRM_TICKS 个 100 ms 采样满足条件后开始刹车。 */
+    if (last_stop_sample_tick != tick_100ms)
     {
-        road_stop();
+        last_stop_sample_tick = tick_100ms;
+        if (stop_condition)
+        {
+            if (stop_match_ticks < STOP_CONFIRM_TICKS)
+            {
+                stop_match_ticks++;
+            }
+        }
+        else
+        {
+            stop_match_ticks = 0U;
+        }
+    }
+
+    if (stop_match_ticks >= STOP_CONFIRM_TICKS)
+    {
+        motor_request_stop();
+        stop_match_ticks = 0U;
     }
 }

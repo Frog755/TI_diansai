@@ -26,6 +26,7 @@ void longitudinal_accel_update(LongitudinalAccel *accel, float raw_g)
 {
     float compensated_g;
 
+    /* 校准期间只累计静置零偏，禁止输出补偿，避免上电时突动。 */
     if (!accel->ready)
     {
         accel->calibration_sum_g += raw_g;
@@ -41,6 +42,7 @@ void longitudinal_accel_update(LongitudinalAccel *accel, float raw_g)
         return;
     }
 
+    /* 校准完成后依次执行：去零偏 -> 死区 -> 限幅 -> 一阶低通。 */
     compensated_g = raw_g - accel->bias_g;
     if ((compensated_g > -LONGITUDINAL_ACCEL_DEADBAND_G) &&
         (compensated_g < LONGITUDINAL_ACCEL_DEADBAND_G))
@@ -69,6 +71,7 @@ int32_t longitudinal_accel_to_stepper_offset(float accel_g,
                                               float gain,
                                               int32_t maximum_offset)
 {
+    /* gain 的单位为步/g，direction 只允许在实车方向相反时改为 1 或 -1。 */
     float offset = accel_g * direction * gain;
 
     if (offset > (float)maximum_offset)

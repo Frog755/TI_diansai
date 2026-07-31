@@ -7,6 +7,8 @@ int16 speed_r = 0, speed_l = 0;
 
 volatile uint32 tick_100ms = 0U;
 
+uint32 encoder_odometer = 0U;
+
 
 void encoder_init(void){
 	
@@ -60,6 +62,11 @@ void key3_exti_handler (uint32 state, void *ptr)
 }
 
 
+void encoder_reset_odometer(void)
+{
+    encoder_odometer = 0U;
+}
+
 void pit_time (uint32 state, void *ptr)
 {
 
@@ -68,6 +75,9 @@ void pit_time (uint32 state, void *ptr)
 
 	speed_l = encoder_l;
      encoder_l= 0;
+
+	encoder_odometer += (uint32)((speed_l >= 0) ? speed_l : -speed_l);
+	encoder_odometer += (uint32)((speed_r >= 0) ? speed_r : -speed_r);
 
 	tick_100ms++;
 }

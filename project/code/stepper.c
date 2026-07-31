@@ -1,6 +1,7 @@
 #include "stepper.h"
+#include "pid.h"
+#include "vision_uart.h"
 #include "longitudinal_accel.h"
-
 
 static volatile uint32 step_pulse_count = 0U;
 static volatile uint8 step_pulse_level = 0U;
@@ -13,6 +14,9 @@ static int32 static_error_target_bias = 0;
 static uint8 vision_error_history_valid = 0U;
 static uint8 vision_error_startup_samples = 0U;
 static float longitudinal_accel_g = 0.0f;
+static float lateral_accel_g = 0.0f;
+static float gyro_z_dps = 0.0f;
+static int32 accel_feedforward_position = 0;
 
 static void stepper_crtl(uint32 state, void *ptr)
 {
@@ -60,6 +64,9 @@ void step_init(void)
     vision_error_history_valid = 0U;
     vision_error_startup_samples = 0U;
     longitudinal_accel_g = 0.0f;
+    lateral_accel_g = 0.0f;
+    gyro_z_dps = 0.0f;
+    accel_feedforward_position = 0;
 }
 
 void step_enable(void)
@@ -102,11 +109,6 @@ void step_stop(void)
 uint8 step_is_running(void)
 {
     return (step_pulse_count > 0U);
-}
-
-void stepper_set_longitudinal_accel(float accel_g)
-{
-    longitudinal_accel_g = accel_g;
 }
 
 #if 0
@@ -157,6 +159,13 @@ void step_set_position(int32 position)
     }
 
     static_error_target_bias = 0;
+}
+
+void stepper_set_inertial_feedback(float longitudinal_g, float lateral_g, float gyro_z)
+{
+    longitudinal_accel_g = longitudinal_g;
+    lateral_accel_g = lateral_g;
+    gyro_z_dps = gyro_z;
 }
 
 void step_move(int32 pulse, uint16 us)
@@ -221,7 +230,10 @@ void stepper_position_control(void)
     float control_output;
     float velocity_magnitude;
     float velocity_feedback_gain;
+    float turn_rate;
+    float turn_ratio;
     int32 accel_feedforward;
+    int32 lateral_feedforward;
     int32 correction_nudge;
 
     if(!vision_error_updated)
@@ -381,12 +393,48 @@ void stepper_position_control(void)
                           -STEPPER_ERROR_DIRECTION * STEPPER_EDGE_TARGET_POSITION;
     }
 
+    /* X 轴补偿直线加减速；Y 轴仅按角速度比例参与弯道补偿。 */
     accel_feedforward = longitudinal_accel_to_stepper_offset(
                          longitudinal_accel_g,
-                         STEPPER_LONGITUDINAL_ACCEL_SIGN,
-                         STEPPER_LONGITUDINAL_ACCEL_FEEDFORWARD,
+                         STEPPER_LONGITUDINAL_ACCEL_DIRECTION,
+                         STEPPER_LONGITUDINAL_ACCEL_GAIN,
                          STEPPER_LONGITUDINAL_ACCEL_MAX_POSITION);
-    target_position += accel_feedforward;
+    turn_rate = (gyro_z_dps >= 0.0f) ? gyro_z_dps : -gyro_z_dps;
+    if(turn_rate <= STEPPER_TURN_GYRO_START_DPS)
+    {
+        turn_ratio = 0.0f;
+    }
+    else if(turn_rate >= STEPPER_TURN_GYRO_FULL_DPS)
+    {
+        turn_ratio = 1.0f;
+    }
+    else
+    {
+        turn_ratio = (turn_rate - STEPPER_TURN_GYRO_START_DPS) /
+                     (STEPPER_TURN_GYRO_FULL_DPS - STEPPER_TURN_GYRO_START_DPS);
+    }
+
+    lateral_feedforward = longitudinal_accel_to_stepper_offset(
+                           lateral_accel_g,
+                           STEPPER_LATERAL_ACCEL_DIRECTION,
+                           STEPPER_LATERAL_ACCEL_GAIN,
+                           STEPPER_LATERAL_ACCEL_MAX_POSITION);
+    accel_feedforward += (int32)(turn_ratio * (float)lateral_feedforward);
+
+    /* 前馈目标限速，避免 IMU 和视觉帧不同步时一次跳变过大。 */
+    if(accel_feedforward > accel_feedforward_position + STEPPER_ACCEL_FEEDFORWARD_STEP_PER_FRAME)
+    {
+        accel_feedforward_position += STEPPER_ACCEL_FEEDFORWARD_STEP_PER_FRAME;
+    }
+    else if(accel_feedforward < accel_feedforward_position - STEPPER_ACCEL_FEEDFORWARD_STEP_PER_FRAME)
+    {
+        accel_feedforward_position -= STEPPER_ACCEL_FEEDFORWARD_STEP_PER_FRAME;
+    }
+    else
+    {
+        accel_feedforward_position = accel_feedforward;
+    }
+    target_position += accel_feedforward_position;
 
     if(target_position > STEPPER_MAX_POSITION)
     {
@@ -423,4 +471,8 @@ void stepper_position_control(void)
 		{
         step_move(position_error, STEPPER_CTRL_PULSE_US);
 		}
+				else if(position_error == 0 && vision_error != 0)
+    {
+        step_move(vision_error, STEPPER_CTRL_PULSE_US);
+    }
 }

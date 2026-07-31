@@ -39,11 +39,11 @@ void JY61P_AnalysisData(unsigned char ucData)
             /* memcpy 内存拷贝函数 将接收缓冲区的字符拷贝到数据结构体 实现数据解析 */
             case JY61P_ACCEL_DATA_TYPE:
                 memcpy(&stcAcc, &ucRxBuffer[2], 8);
+                accel_data_sequence++;
                 break;
             case JY61P_GYRO_DATA_TYPE:  memcpy(&stcGyro,  &ucRxBuffer[2], 8); break;
             case JY61P_ANGLE_DATA_TYPE:
                 memcpy(&stcAngle, &ucRxBuffer[2], 8);
-                accel_data_sequence++;
                 if (!pitch_zero_ready)
                 {
                     int32 pitch_delta_raw;

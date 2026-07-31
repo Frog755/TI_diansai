@@ -6,8 +6,7 @@
 
 
 
-
-float speed = 50.0f;
+float speed = 70.0f;  //A->A:45    //A->B:70
 float speed_diff=0.0f;
 float left_target_speed = 0.0f;
 float right_target_speed = 0.0f;
@@ -18,8 +17,8 @@ int16 pwm_l = 0, pwm_r = 0;
 
 float current_base_speed = 0.0f;
 
-#define MOTOR_SPEED_ACCEL_STEP_PER_100MS  (1.0f)
-#define MOTOR_SPEED_DECEL_STEP_PER_100MS  (4.0f)
+#define MOTOR_SPEED_ACCEL_STEP_PER_100MS  (5.0f)    //正常缓起步1.0
+#define MOTOR_SPEED_DECEL_STEP_PER_100MS  (3.0f)
 #define MOTOR_BRAKE_MAX_DIFF_RATIO        (0.50f)
 
 static MotionStop motor_stop;

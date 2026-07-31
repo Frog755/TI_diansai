@@ -18,6 +18,14 @@ static int test_calibration_removes_stationary_bias(void)
     uint16_t sample;
 
     longitudinal_accel_init(&accel);
+    longitudinal_accel_update(&accel, 0.20f);
+    if (longitudinal_accel_is_ready(&accel) ||
+        !almost_equal(longitudinal_accel_get_g(&accel), 0.0f, 0.0001f))
+    {
+        return 1;
+    }
+
+    longitudinal_accel_init(&accel);
     for (sample = 0U; sample < LONGITUDINAL_ACCEL_CALIBRATION_SAMPLES; sample++)
     {
         longitudinal_accel_update(&accel, 0.08f);
@@ -59,17 +67,18 @@ static int test_limits_large_acceleration_before_feedforward(void)
                         0.0001f) ? 0 : 1;
 }
 
-static int test_converts_acceleration_to_limited_stepper_offset(void)
+static int test_converts_acceleration_with_stepper_tuning_contract(void)
 {
-    if (longitudinal_accel_to_stepper_offset(0.20f, 1.0f, 180.0f, 90) != 36)
+    /* Default tuning: -1 direction, 240 steps/g, and +/-120 steps limit. */
+    if (longitudinal_accel_to_stepper_offset(0.25f, -1.0f, 240.0f, 120) != -60)
     {
         return 1;
     }
-    if (longitudinal_accel_to_stepper_offset(-2.0f, 1.0f, 180.0f, 90) != -90)
+    if (longitudinal_accel_to_stepper_offset(-0.25f, -1.0f, 240.0f, 120) != 60)
     {
         return 1;
     }
-    return longitudinal_accel_to_stepper_offset(0.20f, -1.0f, 180.0f, 90) == -36 ? 0 : 1;
+    return longitudinal_accel_to_stepper_offset(1.00f, -1.0f, 240.0f, 120) == -120 ? 0 : 1;
 }
 
 int main(void)
@@ -84,9 +93,9 @@ int main(void)
         fprintf(stderr, "test_limits_large_acceleration_before_feedforward failed\n");
         return 1;
     }
-    if (test_converts_acceleration_to_limited_stepper_offset())
+    if (test_converts_acceleration_with_stepper_tuning_contract())
     {
-        fprintf(stderr, "test_converts_acceleration_to_limited_stepper_offset failed\n");
+        fprintf(stderr, "stepper tuning conversion test failed\n");
         return 1;
     }
 

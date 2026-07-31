@@ -19,6 +19,8 @@ extern int16 speed_r, speed_l;
 
 extern volatile uint32 tick_100ms;
 
+extern uint32 encoder_odometer;
+
 
 
 void key1_exti_handler (uint32 state, void *ptr);
@@ -26,4 +28,5 @@ void key3_exti_handler (uint32 state, void *ptr);
 void pit_time (uint32 state, void *ptr);
 
 void encoder_init(void);
+void encoder_reset_odometer(void);
 #endif

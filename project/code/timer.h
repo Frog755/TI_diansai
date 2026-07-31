@@ -24,7 +24,6 @@ extern Timer timer;
 void lap_timer_init(void);
 void lap_timer_start(void);
 void lap_timer_stop(void);
-void lap_timer_reset(void);
 void lap_timer_update(void);
 uint16 lap_timer_get_elapsed(void);
 uint8 lap_timer_is_running(void);
