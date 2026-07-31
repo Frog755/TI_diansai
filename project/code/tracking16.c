@@ -60,6 +60,8 @@ void tracking_read_all(void)
     }
 }
 
+
+
 float linear_map(float x, float in_span, float out_span, float base_offset)
 {
 		if (in_span == 0)
@@ -92,23 +94,16 @@ void calculate_error()
 	for(uint8_t i = 0; i < 8; i++)
     {
         uint8_t real_idx = calc_index_order[i];
-			
-//				if(i == 2 || i == 10 || i == 14)
-//						TRACK_BLACK_THRESHOLD = 95;
-//				else if (i == 1 || i == 3 || i == 0 || i == 13)
-//						TRACK_BLACK_THRESHOLD = 20;
-//				else
-//						TRACK_BLACK_THRESHOLD = 70;
 				
 				//屏幕显示
-//			if(tracking_value[real_idx] >= TRACK_BLACK_THRESHOLD)
-//					ips200_show_uint((i % 8) * 30, (i / 8) * 16, 1, 3);
-//			else
-//				ips200_show_uint((i % 8) * 30, (i / 8) * 16, 0, 3);
+			if(tracking_value[real_idx] >= TRACK_BLACK_THRESHOLD)
+					ips200_show_uint((i % 8) * 30, 1 * 16, 1, 3);
+			else
+				ips200_show_uint((i % 8) * 30, 1 * 16, 0, 3);
 			
 
-				//显示ADC值
-				ips200_show_uint((i % 8) * 30, (i / 8) * 16, tracking_value[real_idx], 3);
+				//屏幕显示ADC值
+				ips200_show_uint((i % 8) * 30, 2 * 16, tracking_value[real_idx], 3);
 				
 				// ADC值 > 阈值 = 检测到黑线，参与权重计算
 				if(tracking_value[i] >= TRACK_BLACK_THRESHOLD)

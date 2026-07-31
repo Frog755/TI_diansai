@@ -161,6 +161,8 @@ JY61P_Angle_Struct JY61P_GetAngleData(void)
     {
         angle.pitch = 0.0f;
     }
+		
+		angle.pitch += 90;
 
     angle.roll  = (float)stcAngle.dat[1] / 32768 * 180;
     angle.yaw   = (float)stcAngle.dat[2] / 32768 * 180;

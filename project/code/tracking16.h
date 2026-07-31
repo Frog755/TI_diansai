@@ -27,6 +27,7 @@
 extern uint16 tracking_value[TRACK_CHANNEL_NUM];
 extern float err;
 extern float last_err;
+extern int8 tracking_ok[8];
 
 void    tracking16_init     (void);
 uint16  tracking_read_once  (uint8 ch);

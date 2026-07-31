@@ -37,6 +37,7 @@
 
 #include "isr.h"
 
+
 void TIMA0_IRQHandler (void)
 {
     pit_callback_list[0](0, pit_callback_ptr_list[0]);
@@ -107,6 +108,7 @@ void UART1_IRQHandler (void)
 
 			// 蓝牙模块使用 polling 方式(bt_update), 无需 ISR 调用 wireless handler
 			// wireless_module_uart_handler();
+					
         }break;
 
 		default:    break;
@@ -126,25 +128,6 @@ void UART2_IRQHandler (void)
         {
 					
 					uart_callback_list[2](UART_INTERRUPT_STATE_RX, uart_callback_ptr_list[2]);
-					
-					//					ips200_show_string(0, 16*2,"asd"); 
-					
-//					JY61P_AnalysisData(r_data);
-					
-//					ips200_show_int(40, 16*2,r_data,4); 
-//					if(r_data == 0)
-//					{
-//						ips200_show_string(0, 16*2,"asd"); 
-//					}
-//					uart_read_byte(UART_2,&r_data);
-					
-//					printf("%d\n\r",r_data);
-						
-//					if(r_data == 0x55)
-//					{
-//						
-//					}
-					
 					
         }break;
 

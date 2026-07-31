@@ -1,4 +1,4 @@
-./objects/sensor.o: ..\code\sensor.c ..\code\sensor.h \
+./objects/timer.o: ..\code\timer.c ..\code\timer.h \
   ..\..\libraries\zf_common\zf_common_headfile.h \
   D:\Develop\Keil5\keil_mdk\ARM\ARMCLANG\Bin\..\include\stdio.h \
   D:\Develop\Keil5\keil_mdk\ARM\ARMCLANG\Bin\..\include\stdint.h \
@@ -134,4 +134,5 @@
   ..\..\libraries\zf_components\seekfree_assistant.h \
   ..\..\libraries\zf_components\seekfree_assistant_interface.h \
   ..\code\motor.h ..\code\encoder.h ..\code\pid.h ..\code\jy61p.h \
-  ..\code\ins.h ..\code\sensor.h ..\code\bluetooth.h
+  ..\code\ins.h ..\code\sensor.h ..\code\bluetooth.h \
+  ..\code\tracking16.h ..\code\timer.h ..\code\stepper.h

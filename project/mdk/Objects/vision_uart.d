@@ -1,4 +1,4 @@
-./objects/bluetooth.o: ..\code\bluetooth.c \
+./objects/vision_uart.o: ..\code\vision_uart.c ..\code\vision_uart.h \
   ..\..\libraries\zf_common\zf_common_headfile.h \
   D:\Develop\Keil5\keil_mdk\ARM\ARMCLANG\Bin\..\include\stdio.h \
   D:\Develop\Keil5\keil_mdk\ARM\ARMCLANG\Bin\..\include\stdint.h \
@@ -135,4 +135,4 @@
   ..\..\libraries\zf_components\seekfree_assistant_interface.h \
   ..\code\motor.h ..\code\encoder.h ..\code\pid.h ..\code\jy61p.h \
   ..\code\ins.h ..\code\sensor.h ..\code\bluetooth.h \
-  ..\code\tracking16.h ..\code\bluetooth.h
+  ..\code\tracking16.h ..\code\timer.h ..\code\stepper.h

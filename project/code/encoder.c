@@ -19,7 +19,7 @@ void encoder_init(void){
 
 
 
-	pit_ms_init(PIT_TIM_A1,100,pit_time,NULL);
+	pit_ms_init(PIT_TIM_G0,100,pit_time,NULL);
 
 
 
@@ -71,7 +71,6 @@ void pit_time (uint32 state, void *ptr)
 
 	tick_100ms++;
 }
-
 
 
 

@@ -12,8 +12,8 @@
 #define MOTOR_l_DIR2               (A22)
 #define MOTOR_l_PWM               (PWM_TIM_A0_CH0_A0)
 
-#define MOTOR_r_DIR1               (B13)
-#define MOTOR_r_DIR2               (A24)
+#define MOTOR_r_DIR1               (A24)
+#define MOTOR_r_DIR2               (B13)
 #define MOTOR_r_PWM               (PWM_TIM_A0_CH1_B12)
 
 

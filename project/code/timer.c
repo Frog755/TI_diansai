@@ -1,0 +1,68 @@
+#include "timer.h"
+
+Timer timer;
+
+void lap_timer_init(void)
+{
+    timer.start_tick = 0;
+    timer.elapsed = 0;
+    timer.final_elapsed = 0;
+    timer.state = TIMER_IDLE;
+}
+
+void lap_timer_start(void)
+{
+    timer.start_tick = tick_100ms;
+    timer.elapsed = 0;
+    timer.final_elapsed = 0;
+    timer.state = TIMER_RUNNING;
+}
+
+void lap_timer_stop(void)
+{
+    if (timer.state == TIMER_RUNNING) {
+        timer.final_elapsed = tick_100ms - timer.start_tick;
+        timer.state = TIMER_IDLE;
+    }
+}
+
+void lap_timer_reset(void)
+{
+    timer.start_tick = 0;
+    timer.elapsed = 0;
+    timer.final_elapsed = 0;
+    timer.state = TIMER_IDLE;
+}
+
+void lap_timer_update(void)
+{
+    if (timer.state == TIMER_RUNNING) {
+        timer.elapsed = tick_100ms - timer.start_tick;
+    }
+}
+
+uint16 lap_timer_get_elapsed(void)
+{
+    if (timer.state == TIMER_RUNNING)
+    {
+        return (uint16)(tick_100ms - timer.start_tick);
+    }
+
+    return timer.final_elapsed;
+}
+
+uint8 lap_timer_is_running(void)
+{
+    return timer.state == TIMER_RUNNING;
+}
+
+void lap_timer_show(uint16 x, uint16 y)
+{
+    uint16 elapsed = lap_timer_get_elapsed();
+    uint16 sec = elapsed / 10;
+    uint16 frac = elapsed % 10;
+    char tbuf[16];
+    sprintf(tbuf, "%u.%01u s", sec, frac);
+    ips200_show_string(x, y, "time:");
+    ips200_show_string(x + 48, y, tbuf);
+}

@@ -14,7 +14,7 @@ float ctrl_err = 0;
 int16 pwm_l = 0, pwm_r = 0;
 
 
-//�н����
+//锟叫斤拷锟斤拷锟?
 void motor_init()
 {
 		gpio_init(MOTOR_l_DIR1, GPO, GPIO_LOW, GPO_PUSH_PULL);     
@@ -86,17 +86,6 @@ void control(){
 				
         left_target_speed = speed + speed_diff;
         right_target_speed = speed - speed_diff;
-			
-//			if (ctrl_err <= -5)
-//			{
-//				left_target_speed = 15;
-//				right_target_speed = -10;
-//			}
-//			else if (ctrl_err >= 5)
-//			{
-//				left_target_speed = -10;
-//				right_target_speed = 15;
-//			}
 	
 	      pwm_l = IncrementalPID_L(&pid_L, left_target_speed, speed_l);
         pwm_r = IncrementalPID_R(&pid_R, right_target_speed, speed_r);
@@ -105,7 +94,15 @@ void control(){
 	
 		}
 		else{
-			set_motor_pwm(0, 0);
+			PID_reset_runtime(&pid_L);
+			PID_reset_runtime(&pid_R);
+			PID_reset_runtime(&turn_pid);
+			speed_diff = 0.0f;
+			left_target_speed = 0.0f;
+			right_target_speed = 0.0f;
+			pwm_l = 0;
+			pwm_r = 0;
+//			set_motor_pwm(2000, 2000);
 		}
 	
 }

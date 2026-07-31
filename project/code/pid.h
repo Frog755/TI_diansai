@@ -23,19 +23,19 @@ typedef struct{
 
 extern RS_Incremental_PID pid_L;
 extern RS_Incremental_PID pid_R;
-extern RS_Incremental_PID turn_pid;   // 循迹转向（光电管误差）
-extern RS_Incremental_PID yaw_pid;    // 回放转向（航向角误差）
+extern RS_Incremental_PID turn_pid;   // 寰抗杞悜
 
 extern RS_Incremental_PID angle_pid;
 
 void PID_init(void);
+void PID_reset_runtime(RS_Incremental_PID *pid);
 float IncrementalPID_L(RS_Incremental_PID *pid ,int16 target_speed, int16 measured_value );
 float IncrementalPID_R(RS_Incremental_PID *pid ,int16 target_speed, int16 measured_value );
 float Position_PID (RS_Incremental_PID *pid , int16 error , int16 gyro_z);
 int Abs(int x);
 void control(void);
 
-float angle_PID (RS_Incremental_PID *pid , int16 measure , int16 target);
+float angle_PID (RS_Incremental_PID *pid , float error);
 
 
 #endif
