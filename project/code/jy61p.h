@@ -44,10 +44,13 @@ typedef struct {
 
 extern JY61P_Angle_Struct Angle_data;
 extern JY61P_Struct Gyro_data;
+extern JY61P_Struct Acc_data;
+extern volatile uint16 accel_data_sequence;
 /* ------------------------- 函数清单 --------------------------- */
 void                JY61P_AnalysisData      (unsigned char ucData);
 void jy61p_init();
 JY61P_Struct        JY61P_GetAccelData      (void);
+uint8               JY61P_GetNewAccelX      (uint16 *last_sequence, float *accel_x);
 JY61P_Struct        JY61P_GetGyroData       (void);
 JY61P_Angle_Struct  JY61P_GetAngleData      (void);
 

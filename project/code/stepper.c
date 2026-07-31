@@ -1,6 +1,6 @@
 #include "stepper.h"
-#include "pid.h"
-#include "vision_uart.h"
+#include "longitudinal_accel.h"
+
 
 static volatile uint32 step_pulse_count = 0U;
 static volatile uint8 step_pulse_level = 0U;
@@ -12,6 +12,7 @@ static float filtered_error_velocity = 0.0f;
 static int32 static_error_target_bias = 0;
 static uint8 vision_error_history_valid = 0U;
 static uint8 vision_error_startup_samples = 0U;
+static float longitudinal_accel_g = 0.0f;
 
 static void stepper_crtl(uint32 state, void *ptr)
 {
@@ -58,6 +59,7 @@ void step_init(void)
     static_error_target_bias = 0;
     vision_error_history_valid = 0U;
     vision_error_startup_samples = 0U;
+    longitudinal_accel_g = 0.0f;
 }
 
 void step_enable(void)
@@ -100,6 +102,11 @@ void step_stop(void)
 uint8 step_is_running(void)
 {
     return (step_pulse_count > 0U);
+}
+
+void stepper_set_longitudinal_accel(float accel_g)
+{
+    longitudinal_accel_g = accel_g;
 }
 
 #if 0
@@ -214,6 +221,7 @@ void stepper_position_control(void)
     float control_output;
     float velocity_magnitude;
     float velocity_feedback_gain;
+    int32 accel_feedforward;
     int32 correction_nudge;
 
     if(!vision_error_updated)
@@ -372,6 +380,13 @@ void stepper_position_control(void)
                           STEPPER_ERROR_DIRECTION * STEPPER_EDGE_TARGET_POSITION :
                           -STEPPER_ERROR_DIRECTION * STEPPER_EDGE_TARGET_POSITION;
     }
+
+    accel_feedforward = longitudinal_accel_to_stepper_offset(
+                         longitudinal_accel_g,
+                         STEPPER_LONGITUDINAL_ACCEL_SIGN,
+                         STEPPER_LONGITUDINAL_ACCEL_FEEDFORWARD,
+                         STEPPER_LONGITUDINAL_ACCEL_MAX_POSITION);
+    target_position += accel_feedforward;
 
     if(target_position > STEPPER_MAX_POSITION)
     {

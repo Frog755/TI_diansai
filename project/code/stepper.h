@@ -34,10 +34,14 @@
 #define STEPPER_EDGE_ERROR_THRESHOLD       (110)
 #define STEPPER_EDGE_STILL_VELOCITY        (1.0f)
 #define STEPPER_EDGE_TARGET_POSITION       (400)
-// 稳态仍有误差时逐帧偏置目标，克服连杆静摩擦；原值为 0 会导致该补偿完全失效。
+
 #define STEPPER_STATIC_ERROR_NUDGE         (2)
 #define STEPPER_STATIC_BIAS_MAX            (100)
 #define STEPPER_STATIC_NUDGE_VELOCITY      (0.45f)
+
+#define STEPPER_LONGITUDINAL_ACCEL_SIGN          (-1.0f)
+#define STEPPER_LONGITUDINAL_ACCEL_FEEDFORWARD   (180.0f)
+#define STEPPER_LONGITUDINAL_ACCEL_MAX_POSITION  (90)
 
 // 以机械中点为 0，限制电机总活动范围
 #define STEPPER_MIN_POSITION     (-380)
@@ -60,6 +64,7 @@ void step_move(int32 pulse, uint16 us);
 // 停止输出脉冲
 void step_stop(void);
 uint8 step_is_running(void);
+void stepper_set_longitudinal_accel(float accel_g);
 
 // 平滑相邻控制周期的脉冲命令
 int32 step_get_position(void);

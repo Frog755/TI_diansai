@@ -30,6 +30,11 @@ extern float right_target_speed;
 void motor_init(void);
 void set_motor_pwm(int16 left_pwm , int16 right_pwm );
 void control(void);
+void motor_start(void);
+void motor_request_stop(void);
+uint8 motor_is_braking(void);
+uint8 motor_stop_completed(void);
+uint16 motor_get_brake_lead_ticks(void);
 
 
 #endif

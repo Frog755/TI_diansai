@@ -1,11 +1,9 @@
 #include "menu.h"
-#include "encoder.h"
 #include "motor.h"
-#include "timer.h"
-#include "tracking16.h"
 
-#define PATH_0_MIN_TICKS           (150U)
-#define PATH_1_MIN_TICKS           (50U)
+
+#define PATH_0_MIN_TICKS           (248U)
+#define PATH_1_MIN_TICKS           (120U)
 #define STOP_CONFIRM_TICKS         (3U)
 
 uint8 menu_path_index = 0U;
@@ -17,8 +15,7 @@ static uint32 last_stop_sample_tick = 0U;
 
 static void road_stop(void)
 {
-    run_flag = 0U;
-    lap_timer_stop();
+    motor_request_stop();
     stop_match_ticks = 0U;
 }
 
@@ -89,11 +86,17 @@ void road_select(void)
     uint8 ok = 0U;
     uint8 stop_condition = 0U;
     uint16 elapsed;
+    uint16 brake_lead_ticks;
 
     if (!run_flag || !lap_timer_is_running())
     {
         stop_match_ticks = 0U;
         last_run_flag = 0U;
+        return;
+    }
+
+    if (motor_is_braking())
+    {
         return;
     }
 
@@ -114,13 +117,19 @@ void road_select(void)
     }
 
     elapsed = lap_timer_get_elapsed();
+	brake_lead_ticks = motor_get_brake_lead_ticks();
 	switch(menu_path_index)
     {
         case 0U://A
-            stop_condition = (elapsed >= PATH_0_MIN_TICKS) && (ok >= 4U);
+            stop_condition = (elapsed + brake_lead_ticks >= PATH_0_MIN_TICKS) &&
+                             (ctrl_err <= 5U);
             break;
         case 1U://B
-            stop_condition = (elapsed >= PATH_1_MIN_TICKS) && (ctrl_err > 3.0f);
+            if (elapsed + brake_lead_ticks >= PATH_1_MIN_TICKS)
+            {
+                road_stop();
+                return;
+            }
             break;
         default:
             menu_path_index = 0U;

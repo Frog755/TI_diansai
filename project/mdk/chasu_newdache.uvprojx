@@ -388,14 +388,14 @@
               <FilePath>..\code\motor.c</FilePath>
             </File>
             <File>
+              <FileName>motor.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\code\motor.h</FilePath>
+            </File>
+            <File>
               <FileName>encoder.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\code\encoder.c</FilePath>
-            </File>
-            <File>
-              <FileName>pid.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\code\pid.c</FilePath>
             </File>
             <File>
               <FileName>encoder.h</FileName>
@@ -403,14 +403,24 @@
               <FilePath>..\code\encoder.h</FilePath>
             </File>
             <File>
-              <FileName>motor.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\code\motor.h</FilePath>
+              <FileName>pid.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\code\pid.c</FilePath>
             </File>
             <File>
               <FileName>pid.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\code\pid.h</FilePath>
+            </File>
+            <File>
+              <FileName>motion_stop.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\code\motion_stop.c</FilePath>
+            </File>
+            <File>
+              <FileName>motion_stop.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\code\motion_stop.h</FilePath>
             </File>
             <File>
               <FileName>jy61p.c</FileName>
@@ -423,6 +433,26 @@
               <FilePath>..\code\jy61p.h</FilePath>
             </File>
             <File>
+              <FileName>longitudinal_accel.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\code\longitudinal_accel.c</FilePath>
+            </File>
+            <File>
+              <FileName>longitudinal_accel.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\code\longitudinal_accel.h</FilePath>
+            </File>
+            <File>
+              <FileName>speed_profile.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\code\speed_profile.c</FilePath>
+            </File>
+            <File>
+              <FileName>speed_profile.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\code\speed_profile.h</FilePath>
+            </File>
+            <File>
               <FileName>tracking16.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\code\tracking16.c</FilePath>
@@ -431,16 +461,6 @@
               <FileName>tracking16.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\code\tracking16.h</FilePath>
-            </File>
-            <File>
-              <FileName>servo.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\code\servo.c</FilePath>
-            </File>
-            <File>
-              <FileName>servo.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\code\servo.h</FilePath>
             </File>
             <File>
               <FileName>timer.c</FileName>

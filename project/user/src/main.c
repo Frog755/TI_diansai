@@ -1,8 +1,7 @@
 #include "zf_common_headfile.h"
-#include "ins.h"
-#include "vision_uart.h"
-#include "menu.h"
-#include "stepper.h"
+#include "longitudinal_accel.h"
+
+
 
 // **************************** 代码区域 ****************************
 
@@ -10,6 +9,9 @@
 
 int main(void)
 {
+  LongitudinalAccel longitudinal_accel;
+  uint16 last_accel_sequence = 0U;
+  float accel_x;
   clock_init(SYSTEM_CLOCK_80M);  	// 不可删除
   debug_init();                   // 调试端口初始化
 
@@ -24,26 +26,31 @@ int main(void)
 	motor_init();
 	encoder_init();
 	tracking16_init();
-//	jy61p_init();
-//	servo_init();
+	jy61p_init();
 	lap_timer_init();
 	menu_init();
 	
 	step_init(); 
 	vision_uart_init(); //与x5通信
+	longitudinal_accel_init(&longitudinal_accel);
 //	uart_init(UART_0, 115200, UART0_TX_A0, UART0_RX_A1); //调试
 	
 //	step_move(-300,50);
 //	system_delay_ms(2000);
-//	set_servo_pwm(70); 
 	
   while(1)
   {
-		stepper_position_control();
 //		step_move(-500,50);
 		//陀螺仪
-//		Gyro_data = JY61P_GetGyroData();
-//		Angle_data = JY61P_GetAngleData();
+		Gyro_data = JY61P_GetGyroData();
+		Angle_data = JY61P_GetAngleData();
+		if(JY61P_GetNewAccelX(&last_accel_sequence, &accel_x))
+		{
+			Acc_data = JY61P_GetAccelData();
+			longitudinal_accel_update(&longitudinal_accel, accel_x);
+		}
+		stepper_set_longitudinal_accel(longitudinal_accel_get_g(&longitudinal_accel));
+		stepper_position_control();
 		
 		
 		//按键
@@ -53,14 +60,15 @@ int main(void)
 		if(KEY_SHORT_PRESS == key_get_state(KEY_1))
 		{
 			system_delay_ms(500);
-			run_flag = !run_flag;
 			if(run_flag)
 			{
-				lap_timer_start();
+				motor_request_stop();
 			}
 			else
 			{
-				lap_timer_stop();
+				motor_start();
+				run_flag = 1U;
+				lap_timer_start();
 			}
 			key_clear_all_state();
 		}
@@ -76,6 +84,11 @@ int main(void)
 		
 		//控制
 		control();
+		if(motor_stop_completed())
+		{
+			run_flag = 0U;
+			lap_timer_stop();
+		}
 //		if(angle_flag == 1) servo_proc();
 
 		//屏幕显示	
@@ -90,9 +103,9 @@ int main(void)
 		ips200_show_float(60, 16*7, Angle_data.yaw, 3, 2);
 		ips200_show_float(60, 16*8, Gyro_data.z, 3, 2);
 		
-		ips200_show_string(0, 16*9, "pitch:");
-		ips200_show_float(60, 16*9, Angle_data.pitch, 3, 2);
-
+		ips200_show_float(120, 16*8,Acc_data.x, 3, 2);
+		ips200_show_float(120, 16*9,Acc_data.y, 3, 2);
+		ips200_show_float(120, 16*10,Acc_data.z, 3, 2);
 
 		// 计时显示pdate();
 		lap_timer_update();

@@ -37,10 +37,13 @@ void JY61P_AnalysisData(unsigned char ucData)
         /* 判断数据类型，然后将其拷贝到对应的结构体中 */
         switch(ucRxBuffer[1]) {
             /* memcpy 内存拷贝函数 将接收缓冲区的字符拷贝到数据结构体 实现数据解析 */
-            case JY61P_ACCEL_DATA_TYPE: memcpy(&stcAcc,   &ucRxBuffer[2], 8); break;
+            case JY61P_ACCEL_DATA_TYPE:
+                memcpy(&stcAcc, &ucRxBuffer[2], 8);
+                break;
             case JY61P_GYRO_DATA_TYPE:  memcpy(&stcGyro,  &ucRxBuffer[2], 8); break;
             case JY61P_ANGLE_DATA_TYPE:
                 memcpy(&stcAngle, &ucRxBuffer[2], 8);
+                accel_data_sequence++;
                 if (!pitch_zero_ready)
                 {
                     int32 pitch_delta_raw;
@@ -121,6 +124,25 @@ JY61P_Struct JY61P_GetAccelData(void)
     return acc;
 }
 
+uint8 JY61P_GetNewAccelX(uint16 *last_sequence, float *accel_x)
+{
+    uint16 sequence;
+    uint32 primask;
+
+    primask = interrupt_global_disable();
+    sequence = accel_data_sequence;
+    if(sequence == *last_sequence)
+    {
+        interrupt_global_enable(primask);
+        return 0U;
+    }
+
+    *accel_x = (float)stcAcc.dat[0] / 32768 * 16;
+    *last_sequence = sequence;
+    interrupt_global_enable(primask);
+    return 1U;
+}
+
 /*  获取JY61P返回的角速度数据(上位机整定量程为±2000dps)
     陀螺仪量程为:±250 dps 转换为弧度值 陀螺仪数据需要除以131.072 转化为°/s
     陀螺仪量程为:±500 dps 转换为弧度值 陀螺仪数据需要除以65.536  转化为°/s
@@ -176,6 +198,8 @@ JY61P_Angle_Struct JY61P_GetAngleData(void)
 
 JY61P_Angle_Struct Angle_data;
 JY61P_Struct Gyro_data;
+JY61P_Struct Acc_data;
+volatile uint16 accel_data_sequence = 0U;
 
 
 void jy61p_uart_callback(uint32 event, void *ptr)
@@ -199,6 +223,7 @@ void jy61p_uart_callback(uint32 event, void *ptr)
       pitch_cal_max_delta = 0;
       pitch_cal_sum_delta = 0;
       pitch_cal_count = 0;
+      accel_data_sequence = 0U;
       uart_init(UART_2, 9600, UART2_TX_B15, UART2_RX_B16);
       uart_set_callback(UART_2, jy61p_uart_callback, NULL);
       uart_set_interrupt_config(UART_2, UART_INTERRUPT_CONFIG_RX_ENABLE);

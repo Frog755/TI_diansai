@@ -136,4 +136,4 @@
   ..\code\motor.h ..\code\encoder.h ..\code\pid.h ..\code\jy61p.h \
   ..\code\ins.h ..\code\sensor.h ..\code\bluetooth.h \
   ..\code\tracking16.h ..\code\timer.h ..\code\stepper.h \
-  ..\code\encoder.h ..\code\motor.h ..\code\timer.h ..\code\tracking16.h
+  ..\code\vision_uart.h ..\code\menu.h ..\code\motor.h
