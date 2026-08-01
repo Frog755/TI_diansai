@@ -4,7 +4,8 @@
 #include <stdint.h>
 
 #define MOTION_STOP_SETTLE_SAMPLES  (1U)
-#define MOTION_STOP_STATIONARY_PULSES_PER_TICK  (30)     //Õý³£ÂýËÙ8
+
+extern int16_t motion_stop_stationary_pulses_per_tick;
 
 typedef struct
 {

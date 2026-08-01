@@ -1,0 +1,4 @@
+#ifndef TEST_ZF_DRIVER_ENCODER_H_
+#define TEST_ZF_DRIVER_ENCODER_H_
+
+#endif

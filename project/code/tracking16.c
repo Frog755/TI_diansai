@@ -1,13 +1,8 @@
 #include "tracking16.h"
+#include "menu.h"
 
 uint16 tracking_value[TRACK_CHANNEL_NUM] = {0};
 
-//-------------------------------------------------------------------------------------------------------------------
-// 函数简介     16路光电管模块初始化
-// 参数说明     void
-// 返回参数     void
-// 使用示例     tracking16_init();
-//-------------------------------------------------------------------------------------------------------------------
 void tracking16_init(void)
 {
     gpio_init(TRACK_S0_PIN, GPO, GPIO_LOW, GPO_PUSH_PULL);
@@ -16,13 +11,8 @@ void tracking16_init(void)
     adc_init(TRACK_ADC_PIN, ADC_12BIT);
 }
 
-int8 lvbo=80;
-//-------------------------------------------------------------------------------------------------------------------
-// 函数简介     读取单通道光电管数据
-// 参数说明     ch              通道号 0-15
-// 返回参数     uint16          ADC值 0-100
-// 使用示例     uint16 val = tracking_read_once(0);
-//-------------------------------------------------------------------------------------------------------------------
+int8 lvbo = 80;
+
 uint16 tracking_read_once(uint8 ch)
 {
     uint16 adc_raw;
@@ -32,93 +22,92 @@ uint16 tracking_read_once(uint8 ch)
     gpio_set_level(TRACK_S1_PIN, (ch >> 1) & 0x01);
     gpio_set_level(TRACK_S2_PIN, (ch >> 2) & 0x01);
 
-    // 丢弃前几次采样避免串扰
     adc_mean_filter_convert(TRACK_ADC_PIN, 20);
-
-    // 取 50 次均值
     adc_raw = adc_mean_filter_convert(TRACK_ADC_PIN, lvbo);
 
-    // 0-4095 映射到 0-100
     value = (uint16)(adc_raw * 0.02442f);
-    if(value > 100) value = 100;
+    if (value > 100U)
+    {
+        value = 100U;
+    }
 
     return value;
 }
 
-//-------------------------------------------------------------------------------------------------------------------
-// 函数简介     读取全部16路光电管数据，结果存入 tracking_value[]
-// 参数说明     void
-// 返回参数     void
-// 使用示例     tracking_read_all();
-//-------------------------------------------------------------------------------------------------------------------
 void tracking_read_all(void)
 {
     uint8 i;
-    for(i = 0; i < TRACK_CHANNEL_NUM; i++)
+
+    for (i = 0U; i < TRACK_CHANNEL_NUM; i++)
     {
         tracking_value[i] = tracking_read_once(i);
     }
 }
 
-
-
 float linear_map(float x, float in_span, float out_span, float base_offset)
 {
-		if (in_span == 0)
-        return base_offset;
-	
-    float val = (out_span / in_span) * (x - base_offset) + base_offset;
+    float val;
+    float out_max;
 
-    // 上下限钳位
-    float out_max = base_offset + out_span;
-    if (val < base_offset) val = base_offset;
-    if (val > out_max) val = out_max;
+    if (in_span == 0.0f)
+    {
+        return base_offset;
+    }
+
+    val = (out_span / in_span) * (x - base_offset) + base_offset;
+    out_max = base_offset + out_span;
+    if (val < base_offset)
+    {
+        val = base_offset;
+    }
+    if (val > out_max)
+    {
+        val = out_max;
+    }
 
     return val;
 }
 
-float err = 0;
-float last_err = 0;
+float err = 0.0f;
+float last_err = 0.0f;
 int8 tracking_ok[8];
+uint8 TRACK_BLACK_THRESHOLD = 65U;
 
-uint8 TRACK_BLACK_THRESHOLD = 70;
-
-void calculate_error()
+void calculate_error(void)
 {
-	int8 sum_weight = 0;
-  uint8 hit_cnt = 0;
-	
-	int8 weight_table[8] ={-8,-4,-2,-1,1,2,4,8};	//权重表
-	const uint8_t calc_index_order[8] = {0,1,2,3,4,5,6,7};		//显示遍历顺序
-	
-	for(uint8_t i = 0; i < 8; i++)
-    {
-        uint8_t real_idx = calc_index_order[i];
-				
-				//屏幕显示
-			if(tracking_value[real_idx] >= TRACK_BLACK_THRESHOLD)
-					ips200_show_uint((i % 8) * 30, 1 * 16, 1, 3);
-			else
-				ips200_show_uint((i % 8) * 30, 1 * 16, 0, 3);
-			
+    int8 sum_weight = 0;
+    uint8 hit_cnt = 0U;
+    uint8 i;
+    uint8 real_idx;
+    const int8 weight_table[8] = {-8, -4, -2, -1, 1, 2, 4, 8};
+    const uint8 calc_index_order[8] = {0U, 1U, 2U, 3U, 4U, 5U, 6U, 7U};
 
-				//屏幕显示ADC值
-				ips200_show_uint((i % 8) * 30, 2 * 16, tracking_value[real_idx], 3);
-				
-				// ADC值 > 阈值 = 检测到黑线，参与权重计算
-				if(tracking_value[i] >= TRACK_BLACK_THRESHOLD)
-				{
-						tracking_ok[i] = 1;
+    for (i = 0U; i < 8U; i++)
+    {
+        real_idx = calc_index_order[i];
+
+        if (!menu_is_active())
+        {
+            ips200_show_uint((i % 8U) * 30U, 16U,
+                             (tracking_value[real_idx] >= TRACK_BLACK_THRESHOLD) ? 1U : 0U,
+                             3U);
+            ips200_show_uint((i % 8U) * 30U, 32U, tracking_value[real_idx], 3U);
+        }
+
+        if (tracking_value[i] >= TRACK_BLACK_THRESHOLD)
+        {
+            tracking_ok[i] = 1;
             hit_cnt++;
-				}
-				else
-					tracking_ok[i] = 0;
-				
-				sum_weight += tracking_ok[i] * weight_table[real_idx];
+        }
+        else
+        {
+            tracking_ok[i] = 0;
+        }
+
+        sum_weight += tracking_ok[i] * weight_table[real_idx];
     }
 
-		// 所有管子无黑线，继承误差
-    if(hit_cnt == 0)
+    if (hit_cnt == 0U)
     {
         err = Abs(err) / err * weight_table[7];
     }
@@ -126,7 +115,6 @@ void calculate_error()
     {
         err = (float)sum_weight / hit_cnt;
     }
-		
-		last_err = err;
-}
 
+    last_err = err;
+}

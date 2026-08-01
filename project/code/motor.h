@@ -26,6 +26,8 @@ extern int16 pwm_l, pwm_r;
 extern float speed_diff;
 extern float left_target_speed;
 extern float right_target_speed;
+extern float motor_speed_accel_step;
+extern float motor_speed_decel_step;
 
 void motor_init(void);
 void set_motor_pwm(int16 left_pwm , int16 right_pwm );

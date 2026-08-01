@@ -6,7 +6,7 @@
 
 
 
-float speed = 70.0f;  //A->A:45    //A->B:70
+float speed = 45.0f;  //A->A:45    //A->B:70
 float speed_diff=0.0f;
 float left_target_speed = 0.0f;
 float right_target_speed = 0.0f;
@@ -17,9 +17,12 @@ int16 pwm_l = 0, pwm_r = 0;
 
 float current_base_speed = 0.0f;
 
-#define MOTOR_SPEED_ACCEL_STEP_PER_100MS  (5.0f)    //正常缓起步1.0
+#define MOTOR_SPEED_ACCEL_STEP_PER_100MS  (1.0f)    //正常缓起步1.0      //高速5.0
 #define MOTOR_SPEED_DECEL_STEP_PER_100MS  (3.0f)
 #define MOTOR_BRAKE_MAX_DIFF_RATIO        (0.50f)
+
+float motor_speed_accel_step = 5.0f;
+float motor_speed_decel_step = 3.0f;
 
 static MotionStop motor_stop;
 static uint8 motor_stop_complete = 0U;
@@ -71,7 +74,7 @@ uint8 motor_stop_completed(void)
 uint16 motor_get_brake_lead_ticks(void)
 {
 		return motion_stop_estimate_ticks(current_base_speed,
-		                                  MOTOR_SPEED_DECEL_STEP_PER_100MS);
+		                                  motor_speed_decel_step);
 }
 
 void set_motor_pwm(int16 left_pwm, int16 right_pwm)
@@ -146,8 +149,8 @@ void control(){
 			target_base_speed = motion_stop_target_speed(&motor_stop, speed);
 			current_base_speed = speed_profile_step(current_base_speed,
 			                                        target_base_speed,
-			                                        MOTOR_SPEED_ACCEL_STEP_PER_100MS,
-			                                        MOTOR_SPEED_DECEL_STEP_PER_100MS);
+			                                        motor_speed_accel_step,
+			                                        motor_speed_decel_step);
 
 			if(motor_is_braking())
 			{

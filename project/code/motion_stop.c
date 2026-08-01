@@ -1,5 +1,7 @@
 #include "motion_stop.h"
 
+int16_t motion_stop_stationary_pulses_per_tick = 30;
+
 static int16_t absolute_int16(int16_t value)
 {
     return (value < 0) ? (int16_t)-value : value;
@@ -33,8 +35,8 @@ uint8_t motion_stop_update(MotionStop *stop,
                            int16_t right_speed)
 {
     if (!stop->braking || base_speed > 0.0f ||
-        absolute_int16(left_speed) > MOTION_STOP_STATIONARY_PULSES_PER_TICK ||
-        absolute_int16(right_speed) > MOTION_STOP_STATIONARY_PULSES_PER_TICK)
+        absolute_int16(left_speed) > motion_stop_stationary_pulses_per_tick ||
+        absolute_int16(right_speed) > motion_stop_stationary_pulses_per_tick)
     {
         stop->stationary_samples = 0U;
         return 0U;

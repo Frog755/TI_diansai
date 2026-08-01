@@ -137,4 +137,6 @@
   ..\code\sensor.h ..\code\bluetooth.h ..\code\tracking16.h \
   ..\code\timer.h ..\code\stepper.h ..\code\vision_uart.h ..\code\menu.h \
   ..\code\longitudinal_accel.h ..\code\motion_stop.h \
-  ..\code\speed_profile.h ..\code\motor.h ..\code\encoder.h
+  ..\code\speed_profile.h ..\code\encoder.h ..\code\motor.h \
+  ..\code\pid.h ..\code\timer.h ..\code\tracking16.h \
+  ..\code\motion_stop.h

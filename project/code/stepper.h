@@ -57,14 +57,14 @@
 /* 方向只取 1.0f 或 -1.0f；实车加速时摆杆补偿方向相反才修改此值。 */
 #define STEPPER_LONGITUDINAL_ACCEL_DIRECTION    (-1.0f)
 /* 增益（步/g）；增大后补偿更明显，先确认方向正确再逐步增加。 */
-#define STEPPER_LONGITUDINAL_ACCEL_GAIN         (240.0f)
+#define STEPPER_LONGITUDINAL_ACCEL_GAIN         (290.0f)//290
 /* 单次补偿最大目标偏移（步）；总机械范围仍由下方限位约束。 */
 #define STEPPER_LONGITUDINAL_ACCEL_MAX_POSITION (120)
 /* 横向加速度补偿：Y 轴右正左负，仅在车辆转弯时参与补偿。 */
 /* 右转补偿方向初值；若右转时小球滚动更明显，仅将此值改为 1.0f。 */
 #define STEPPER_LATERAL_ACCEL_DIRECTION         (-1.0f)
 /* 横向增益（步/g）；先确认方向，再逐步增加以减小进出弯滚动。 */
-#define STEPPER_LATERAL_ACCEL_GAIN              (220.0f)
+#define STEPPER_LATERAL_ACCEL_GAIN              (280.0f)//250
 /* 横向补偿最大目标偏移（步），避免弯道扰动挤占全部机械行程。 */
 #define STEPPER_LATERAL_ACCEL_MAX_POSITION      (100)
 /* 角速度门限（度/s）：低于起效值视为直线，高于全量值使用完整横向补偿。 */

@@ -19,10 +19,10 @@ void PID_init(void)
     pid_R.Ki = 2.8;
     pid_R.Kd = 0;
     pid_R.Target = 0;
-														//60			
-    turn_pid.Kp = 0.15;    //0.15
-    turn_pid.Kp2 = 0.50;		//0.27
-    turn_pid.Kd = 0.24;		 //0.18
+														//45			//70
+    turn_pid.Kp = 0.10;    //0.15			
+    turn_pid.Kp2 = 0.30;		//0.30		//0.50
+    turn_pid.Kd = 0.18;		 //0.18			//0.24
     turn_pid.Kd2 = 0.0;	
 	
 		angle_pid.Kp = 2.0f;
