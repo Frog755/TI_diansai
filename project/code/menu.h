@@ -25,6 +25,7 @@ void menu_key_clear_state(key_index_enum key_n);
 void menu_key_clear_all_state(void);
 void Menu_Run(void);
 uint8 menu_is_active(void);
+uint8 menu_display_is_allowed(void);
 void menu_exit(void);
 void topic_apply_parameters(uint8 selected_topic);
 uint8 topic_start_is_allowed(void);

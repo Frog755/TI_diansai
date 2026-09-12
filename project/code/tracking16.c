@@ -86,7 +86,7 @@ void calculate_error(void)
     {
         real_idx = calc_index_order[i];
 
-        if (!menu_is_active())
+        if (menu_display_is_allowed() && !menu_is_active())
         {
             ips200_show_uint((i % 8U) * 30U, 16U,
                              (tracking_value[real_idx] >= TRACK_BLACK_THRESHOLD) ? 1U : 0U,

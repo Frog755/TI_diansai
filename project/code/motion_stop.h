@@ -21,6 +21,7 @@ uint8_t motion_stop_update(MotionStop *stop,
                            float base_speed,
                            int16_t left_speed,
                            int16_t right_speed);
-uint16_t motion_stop_estimate_ticks(float base_speed, float deceleration_per_tick);
+/* 输入为每 5 ms 的减速步长，返回值仍是 100 ms 计时器的提前量。 */
+uint16_t motion_stop_estimate_ticks(float base_speed, float deceleration_per_5ms);
 
 #endif /* MOTION_STOP_H_ */

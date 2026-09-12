@@ -10,10 +10,10 @@
 #define STEP_PIT    PIT_TIM_G12
 
 /* 位置 PD：Kp/Kd 直接作用于图像误差，改动会改变整套平衡响应。 */
-#define STEPPER_CTRL_KP          1.5f
-#define STEPPER_CTRL_KD          0.65f
+#define STEPPER_CTRL_KP          1.8f   //1.5
+#define STEPPER_CTRL_KD          0.3f   //0.65
 /* 单个高或低电平保持时间（us）；完整步进脉冲周期为该值的两倍。 */
-#define STEPPER_CTRL_PULSE_US    750U
+#define STEPPER_CTRL_PULSE_US    450U
 /* 图像误差到步进目标的位置方向；反向时仅修改此宏。 */
 #define STEPPER_ERROR_DIRECTION  (1)
 /* 输入图像误差限幅，单位为视觉误差单位。 */
@@ -29,7 +29,7 @@
 /* 误差变化速度滤波；用于速度反馈和静摩擦判断。 */
 #define STEPPER_VELOCITY_FILTER_ALPHA     (0.5f)
 #define STEPPER_UPWARD_VELOCITY_FEEDBACK_GAIN   (24.0f)
-#define STEPPER_DOWNWARD_VELOCITY_FEEDBACK_GAIN (9.0f)
+#define STEPPER_DOWNWARD_VELOCITY_FEEDBACK_GAIN (5.0f)
 #define STEPPER_VELOCITY_DEADBAND         (0.75f)
 /* 目标切换后的稳定帧数，期间不计算误差速度。 */
 #define STEPPER_STARTUP_SETTLE_SAMPLES     (3U)
@@ -38,7 +38,7 @@
 #define STEPPER_POSITIVE_ERROR_OUTPUT_SCALE (0.85f)
 #define STEPPER_NEGATIVE_ERROR_OUTPUT_SCALE (1.20f)
 /* 最小驱动：误差足够大但 PD 输出过小时，强制跨越静摩擦。 */
-#define STEPPER_MIN_DRIVE_ERROR            (10)
+#define STEPPER_MIN_DRIVE_ERROR            (20) //10
 #define STEPPER_MIN_DRIVE_POSITION         (36)
 /* 平衡控制目标限幅，单位为步数。 */
 #define STEPPER_UPWARD_BALANCE_MAX_POSITION   (240)
@@ -66,7 +66,7 @@
 /* 横向增益（步/g）；先确认方向，再逐步增加以减小进出弯滚动。 */
 #define STEPPER_LATERAL_ACCEL_GAIN              (280.0f)//250
 /* 横向补偿最大目标偏移（步），避免弯道扰动挤占全部机械行程。 */
-#define STEPPER_LATERAL_ACCEL_MAX_POSITION      (100)
+#define STEPPER_LATERAL_ACCEL_MAX_POSITION      (150) //100
 /* 角速度门限（度/s）：低于起效值视为直线，高于全量值使用完整横向补偿。 */
 #define STEPPER_TURN_GYRO_START_DPS             (15.0f)
 #define STEPPER_TURN_GYRO_FULL_DPS              (80.0f)

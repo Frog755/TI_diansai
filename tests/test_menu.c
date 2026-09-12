@@ -16,17 +16,17 @@ float speed = 70.0f;
 float speed_diff;
 float left_target_speed;
 float right_target_speed;
-float motor_speed_accel_step = 5.0f;
-float motor_speed_decel_step = 3.0f;
+float motor_speed_accel_step_5ms = 0.25f;
+float motor_speed_decel_step_5ms = 0.15f;
 uint8 angle;
-uint8 run_flag;
-float ctrl_err;
+volatile uint8 run_flag;
+volatile float ctrl_err;
 int16 pwm_l;
 int16 pwm_r;
-int16 speed_l;
-int16 speed_r;
+volatile int16 speed_l;
+volatile int16 speed_r;
 int16 motion_stop_stationary_pulses_per_tick = 30;
-uint32 encoder_odometer;
+volatile uint32 encoder_odometer;
 volatile uint32 tick_100ms;
 uint8 TRACK_BLACK_THRESHOLD = 70U;
 RS_Incremental_PID turn_pid;
@@ -177,13 +177,13 @@ static int test_topic_presets_apply_immediately(void)
     menu_init();
     turn_pid.Kp = 0.15f;
     turn_pid.Kd2 = 0.0f;
-    unchanged_decel = motor_speed_decel_step;
+    unchanged_decel = motor_speed_decel_step_5ms;
 
     topic_apply_parameters(2U);
-    if ((speed != 70.0f) || (motor_speed_accel_step != 5.0f) ||
+    if ((speed != 70.0f) || (motor_speed_accel_step_5ms != 0.25f) ||
         (turn_pid.Kp2 != 0.50f) || (turn_pid.Kd != 0.24f) ||
         (turn_pid.Kp != 0.15f) || (turn_pid.Kd2 != 0.0f) ||
-        (motor_speed_decel_step != unchanged_decel) ||
+        (motor_speed_decel_step_5ms != unchanged_decel) ||
         (motion_stop_stationary_pulses_per_tick != 30) ||
         (path_a_stop_ticks != 160U) ||
         (topic_get_stop_mode() != TOPIC_STOP_PATH_A_TIME))
@@ -192,10 +192,10 @@ static int test_topic_presets_apply_immediately(void)
     }
 
     topic_apply_parameters(4U);
-    if ((speed != 70.0f) || (motor_speed_accel_step != 1.0f) ||
-        (turn_pid.Kp2 != 0.27f) || (turn_pid.Kd != 0.18f) ||
+    if ((speed != 70.0f) || (motor_speed_accel_step_5ms != 0.05f) ||
+        (turn_pid.Kp2 != 0.30f) || (turn_pid.Kd != 0.18f) ||
         (turn_pid.Kp != 0.15f) || (turn_pid.Kd2 != 0.0f) ||
-        (motor_speed_decel_step != unchanged_decel) ||
+        (motor_speed_decel_step_5ms != unchanged_decel) ||
         (motion_stop_stationary_pulses_per_tick != 8) ||
         (path_b_stop_distance != 5500U) ||
         (topic_get_stop_mode() != TOPIC_STOP_PATH_B_DISTANCE))
@@ -204,10 +204,10 @@ static int test_topic_presets_apply_immediately(void)
     }
 
     topic_apply_parameters(5U);
-    if ((speed != 45.0f) || (motor_speed_accel_step != 1.0f) ||
-        (turn_pid.Kp2 != 0.27f) || (turn_pid.Kd != 0.18f) ||
+    if ((speed != 45.0f) || (motor_speed_accel_step_5ms != 0.05f) ||
+        (turn_pid.Kp2 != 0.30f) || (turn_pid.Kd != 0.18f) ||
         (motion_stop_stationary_pulses_per_tick != 8) ||
-        (path_a_stop_ticks != 60U) ||
+        (path_a_stop_ticks != 290U) ||
         (topic_get_stop_mode() != TOPIC_STOP_PATH_A_TIME))
     {
         return 1;
@@ -215,11 +215,11 @@ static int test_topic_presets_apply_immediately(void)
 
     topic_apply_parameters(6U);
     return (speed == 45.0f) &&
-           (motor_speed_accel_step == 1.0f) &&
-           (turn_pid.Kp2 == 0.27f) &&
+           (motor_speed_accel_step_5ms == 0.05f) &&
+           (turn_pid.Kp2 == 0.30f) &&
            (turn_pid.Kd == 0.18f) &&
            (motion_stop_stationary_pulses_per_tick == 8) &&
-           (path_a_stop_ticks == 60U) &&
+           (path_a_stop_ticks == 290U) &&
            (topic_get_stop_mode() == TOPIC_STOP_PATH_A_TIME) ? 0 : 1;
 }
 
@@ -408,20 +408,20 @@ static int test_speed_items_include_accel_decel_and_stop_threshold(void)
 
     press(KEY_3, KEY_SHORT_PRESS);
     press(KEY_3, KEY_SHORT_PRESS);
-    initial_accel = motor_speed_accel_step;
+    initial_accel = motor_speed_accel_step_5ms;
     press(KEY_4, KEY_SHORT_PRESS);
     press(KEY_3, KEY_SHORT_PRESS);
-    if (!float_changed(initial_accel, motor_speed_accel_step))
+    if (!float_changed(initial_accel, motor_speed_accel_step_5ms))
     {
         return 1;
     }
     press(KEY_4, KEY_SHORT_PRESS);
 
     press(KEY_3, KEY_SHORT_PRESS);
-    initial_decel = motor_speed_decel_step;
+    initial_decel = motor_speed_decel_step_5ms;
     press(KEY_4, KEY_SHORT_PRESS);
     press(KEY_2, KEY_SHORT_PRESS);
-    if (!float_changed(initial_decel, motor_speed_decel_step))
+    if (!float_changed(initial_decel, motor_speed_decel_step_5ms))
     {
         return 1;
     }
@@ -507,6 +507,25 @@ static int test_non_menu_long_press_does_not_block_later_short_press(void)
     return menu_key_get_state(KEY_1) == KEY_SHORT_PRESS ? 0 : 1;
 }
 
+static int test_display_is_disabled_while_running(void)
+{
+    run_flag = 0U;
+    if (!menu_display_is_allowed())
+    {
+        return 1;
+    }
+
+    run_flag = 1U;
+    if (menu_display_is_allowed())
+    {
+        run_flag = 0U;
+        return 1;
+    }
+
+    run_flag = 0U;
+    return 0;
+}
+
 int main(void)
 {
     if (test_long_press_enters_and_exits_menu())
@@ -582,6 +601,11 @@ int main(void)
     if (test_non_menu_long_press_does_not_block_later_short_press())
     {
         fprintf(stderr, "non-menu key event test failed\n");
+        return 1;
+    }
+    if (test_display_is_disabled_while_running())
+    {
+        fprintf(stderr, "display guard test failed\n");
         return 1;
     }
 

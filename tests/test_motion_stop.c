@@ -52,7 +52,7 @@ static int test_stationary_threshold_is_adjustable(void)
 
 static int test_brake_lead_matches_discrete_deceleration_distance(void)
 {
-    return motion_stop_estimate_ticks(45.0f, 1.5f) == 15U ? 0 : 1;
+    return motion_stop_estimate_ticks(45.0f, 0.15f) == 8U ? 0 : 1;
 }
 
 int main(void)

@@ -1,5 +1,6 @@
 #include "timer.h"
 #include "encoder.h"
+#include "menu.h"
 
 #define TIMER_ENCODER_START_THRESHOLD  (5)
 #define TIMER_ENCODER_STOP_THRESHOLD   (5)
@@ -72,6 +73,12 @@ void lap_timer_show(uint16 x, uint16 y)
     uint16 sec = elapsed / 10;
     uint16 frac = elapsed % 10;
     char tbuf[16];
+
+    if (!menu_display_is_allowed())
+    {
+        return;
+    }
+
     sprintf(tbuf, "%u.%01u s", sec, frac);
     ips200_show_string(x, y, "time:");
     ips200_show_string(x + 48, y, tbuf);

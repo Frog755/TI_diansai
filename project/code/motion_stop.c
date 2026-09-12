@@ -50,21 +50,27 @@ uint8_t motion_stop_update(MotionStop *stop,
     return stop->stationary_samples >= MOTION_STOP_SETTLE_SAMPLES;
 }
 
-uint16_t motion_stop_estimate_ticks(float base_speed, float deceleration_per_tick)
+uint16_t motion_stop_estimate_ticks(float base_speed, float deceleration_per_5ms)
 {
-    uint16_t deceleration_ticks = 0U;
+    uint32_t deceleration_ticks_5ms;
+    uint32_t half_ramp_ticks_5ms;
+    uint32_t lead_ticks_100ms;
 
-    if (deceleration_per_tick <= 0.0f)
+    if ((base_speed <= 0.0f) || (deceleration_per_5ms <= 0.0f))
     {
         return 0U;
     }
 
-    while (base_speed > 0.0f)
+    deceleration_ticks_5ms = (uint32_t)(base_speed / deceleration_per_5ms);
+    if ((float)deceleration_ticks_5ms * deceleration_per_5ms < base_speed)
     {
-        base_speed -= deceleration_per_tick;
-        deceleration_ticks++;
+        deceleration_ticks_5ms++;
     }
 
-    /* During a linear ramp the mean speed is half of the cruise speed. */
-    return (deceleration_ticks + 1U) / 2U;
+    /* 线性减速阶段平均速度约为巡航速度的一半。 */
+    half_ramp_ticks_5ms = (deceleration_ticks_5ms + 1U) / 2U;
+    lead_ticks_100ms = (half_ramp_ticks_5ms + 19U) / 20U;
+
+    return (lead_ticks_100ms > 0xFFFFU) ?
+           0xFFFFU : (uint16_t)lead_ticks_100ms;
 }

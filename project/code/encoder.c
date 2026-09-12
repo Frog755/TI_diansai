@@ -1,18 +1,18 @@
 #include "encoder.h"
 
 
-int16 encoder_r = 0, encoder_l = 0;
+volatile int16 encoder_r = 0, encoder_l = 0;
 
-int16 speed_r = 0, speed_l = 0;
+volatile int16 speed_r = 0, speed_l = 0;
 
 volatile uint32 tick_100ms = 0U;
 
-uint32 encoder_odometer = 0U;
+volatile uint32 encoder_odometer = 0U;
 
 
 void encoder_init(void){
 	
-  exti_init(KEY1, EXTI_TRIGGER_RISING,key1_exti_handler,NULL);               // 初始化 KEY1 为外部中断输入 上升沿触发
+ 	exti_init(KEY1, EXTI_TRIGGER_RISING,key1_exti_handler,NULL);               // 初始化 KEY1 为外部中断输入 上升沿触发
 	gpio_init(KEY2, GPI, GPIO_HIGH, GPI_FLOATING_IN);
 
 
@@ -81,6 +81,5 @@ void pit_time (uint32 state, void *ptr)
 
 	tick_100ms++;
 }
-
 
 

@@ -137,14 +137,14 @@ float angle_PID (RS_Incremental_PID *pid , float error)
   pid->Output = pid->p_out + pid->d_out; 
   pid->Last_Err =  pid->Err;
   
-//  if (pid->Output > 6000)
-//    {
-//        pid->Output = 6000;
-//    }
-//    if (pid->Output < -6000)
-//    {
-//        pid->Output = -6000;
-//    }
+ if (pid->Output > 6000)
+   {
+       pid->Output = 6000;
+   }
+   if (pid->Output < -6000)
+   {
+       pid->Output = -6000;
+   }
 
   return pid->Output;
 }

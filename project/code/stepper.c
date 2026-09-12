@@ -467,12 +467,21 @@ void stepper_position_control(void)
         }
     }
 
+		if(position_error == 0 && vision_error != 0)
+		{
+				position_error = vision_error;
+		}
+		
 		if(0 != position_error)
 		{
         step_move(position_error, STEPPER_CTRL_PULSE_US);
 		}
-				else if(position_error == 0 && vision_error != 0)
-    {
-        step_move(vision_error, STEPPER_CTRL_PULSE_US);
-    }
+//				else if(position_error == 0 && vision_error != 0)
+//    {
+//        step_move(vision_error, STEPPER_CTRL_PULSE_US);
+//    }
+		else
+		{
+				step_stop();
+		}
 }

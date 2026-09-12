@@ -13,13 +13,13 @@
 #define KEY_EXTI               (GPIOB_INT_IRQn)                     		   // 对应外部中断的中断编号 
 
 
-extern int16 encoder_r , encoder_l;
+extern volatile int16 encoder_r , encoder_l;
 
-extern int16 speed_r, speed_l;
+extern volatile int16 speed_r, speed_l;
 
 extern volatile uint32 tick_100ms;
 
-extern uint32 encoder_odometer;
+extern volatile uint32 encoder_odometer;
 
 
 

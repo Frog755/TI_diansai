@@ -49,7 +49,7 @@ typedef struct
     uint8 apply_run_parameters;
     TopicStopMode stop_mode;
     float target_speed;
-    float accel_step;
+    float accel_step_5ms;
     float turn_kp2;
     float turn_kd;
     int16 stationary_pulses;
@@ -72,14 +72,14 @@ static const TopicParameters topic_parameters[TOPIC_MAX] =
     /*   Ŀ 1  ռλ    ֹ       */
     {0U, 0U, TOPIC_STOP_NONE,             0.0f,  0.0f,  0.0f,  0.0f,   0,    0U,     0U},
     /*   Ŀ 2      ·   A    ʱ  ͣ     */
-    {1U, 1U, TOPIC_STOP_PATH_A_TIME,     70.0f,  5.0f, 0.50f, 0.24f,  30,  160U,     0U},
+    {1U, 1U, TOPIC_STOP_PATH_A_TIME,     70.0f, 0.25f, 0.50f, 0.24f,  30,  160U,     0U},
     /*   Ŀ 3  ռλ    ֹ       */
     {0U, 0U, TOPIC_STOP_NONE,             0.0f,  0.0f,  0.0f,  0.0f,   0,    0U,     0U},
     /*   Ŀ 4      ·   B              ͣ     */
-    {1U, 1U, TOPIC_STOP_PATH_B_DISTANCE, 70.0f,  1.0f, 0.30f, 0.18f,   8,    0U,  5500U},
+    {1U, 1U, TOPIC_STOP_PATH_B_DISTANCE, 70.0f, 0.05f, 0.30f, 0.18f,   8,    0U,  5500U},
     /*   Ŀ 5  6      ·   A    ʱ  ͣ     */
-    {1U, 1U, TOPIC_STOP_PATH_A_TIME,     45.0f,  1.0f, 0.30f, 0.18f,   8,  290U,     0U},
-    {1U, 1U, TOPIC_STOP_PATH_A_TIME,     45.0f,  1.0f, 0.30f, 0.18f,   8,  290U,     0U},
+    {1U, 1U, TOPIC_STOP_PATH_A_TIME,     45.0f, 0.05f, 0.30f, 0.18f,   8,  290U,     0U},
+    {1U, 1U, TOPIC_STOP_PATH_A_TIME,     45.0f, 0.05f, 0.30f, 0.18f,   8,  290U,     0U},
 };
 
 static TopicStopMode active_stop_mode = TOPIC_STOP_NONE;
@@ -119,8 +119,8 @@ static const MenuItem speed_items[] =
 {
     {"Turn PID", MENU_ITEM_GROUP, 0, 0.0f, 0.0f, 0.0f, 0U, MENU_PAGE_TURN_PID},
     {"Speed", MENU_ITEM_FLOAT, &speed, 1.0f, 0.0f, 1000.0f, 1U, MENU_PAGE_NONE},
-    {"Accel Step", MENU_ITEM_FLOAT, &motor_speed_accel_step, 0.5f, 0.1f, 100.0f, 1U, MENU_PAGE_NONE},
-    {"Decel Step", MENU_ITEM_FLOAT, &motor_speed_decel_step, 0.5f, 0.1f, 100.0f, 1U, MENU_PAGE_NONE},
+    {"Accel/5ms", MENU_ITEM_FLOAT, &motor_speed_accel_step_5ms, 0.01f, 0.01f, 20.0f, 2U, MENU_PAGE_NONE},
+    {"Decel/5ms", MENU_ITEM_FLOAT, &motor_speed_decel_step_5ms, 0.01f, 0.01f, 20.0f, 2U, MENU_PAGE_NONE},
     {"Stop Enc", MENU_ITEM_INT16, &motion_stop_stationary_pulses_per_tick, 1.0f, 0.0f, 32767.0f, 0U, MENU_PAGE_NONE},
 };
 
@@ -217,7 +217,7 @@ static void menu_render(void)
     uint8 index;
     uint16 y;
 
-    if (!menu_active || !menu_dirty)
+    if (!menu_active || !menu_dirty || !menu_display_is_allowed())
     {
         return;
     }
@@ -347,7 +347,7 @@ void topic_apply_parameters(uint8 selected_topic)
     }
 
     speed = parameters->target_speed;
-    motor_speed_accel_step = parameters->accel_step;
+    motor_speed_accel_step_5ms = parameters->accel_step_5ms;
     turn_pid.Kp2 = parameters->turn_kp2;
     turn_pid.Kd = parameters->turn_kd;
     motion_stop_stationary_pulses_per_tick = parameters->stationary_pulses;
@@ -461,6 +461,11 @@ uint8 menu_is_active(void)
     return menu_active;
 }
 
+uint8 menu_display_is_allowed(void)
+{
+    return run_flag == 0U;
+}
+
 void menu_exit(void)
 {
     menu_active = 0U;
@@ -468,7 +473,10 @@ void menu_exit(void)
     menu_page = MENU_PAGE_ROOT;
     menu_cursor = 0U;
     menu_dirty = 0U;
-    ips200_clear();
+    if (menu_display_is_allowed())
+    {
+        ips200_clear();
+    }
 }
 
 void Menu_Run(void)
@@ -476,6 +484,13 @@ void Menu_Run(void)
     const MenuItem *items;
     const MenuItem *item;
     uint8 count;
+
+    if (!menu_display_is_allowed())
+    {
+        menu_exit();
+        menu_key_clear_all_state();
+        return;
+    }
 
     if (!menu_active)
     {
